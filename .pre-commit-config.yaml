@@ -19,7 +19,11 @@ repos:
     hooks:
       - id: commitlint
         stages: [commit-msg]
-        additional_dependencies: ["@commitlint/config-conventional"]
+        # The preset's major matches the @commitlint/cli that `rev`
+        # ships (v9.24.0: cli 20); move both together. Unversioned, a
+        # fresh install takes the latest preset, whose rules an older
+        # cli lacks, and every commit crashes (#344).
+        additional_dependencies: ["@commitlint/config-conventional@20"]
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
