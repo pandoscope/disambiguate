@@ -88,6 +88,14 @@ jobs:
           if [ -n "$(git status --porcelain)" ]; then
             git status --porcelain
             git diff
+            # Deleted term files and nothing else: the template agrees
+            # with the repo, which carries terms it no longer links (a
+            # trimmed README index, say). The prune is the fix (#256).
+            others="$(git status --porcelain | grep -vE '^ D docs/glossary/[^/]+\.md$' || true)"
+            if [ -z "$others" ]; then
+              echo "::error::Only glossary terms differ from the stamped template ($stamped): nothing links them any more, so the prune removes them. Run scripts/ci/prune_glossary.sh and commit the deletions."
+              exit 1
+            fi
             echo "::error::Vendored files differ from the stamped template ($stamped). These files are template-owned: change them in the template repo and let the release fan-out deliver the update, or revert the local edit."
             exit 1
           fi
@@ -111,10 +119,12 @@ jobs:
       # resolves the config's `extends` preset from the REPO directory,
       # so a cache-only install dies with MODULE_NOT_FOUND in every
       # repo that carries no node_modules of its own. --no-save keeps
-      # the lockfile-less repos clean; CI discards the directory.
+      # the lockfile-less repos clean; CI discards the directory. The
+      # major is the commitlint hook's, so CI and the hook judge a
+      # message with the same rules.
       - name: Lint every commit on this PR
         run: |
-          npm install --no-save --no-audit --no-fund @commitlint/cli@19 @commitlint/config-conventional@19
+          npm install --no-save --no-audit --no-fund @commitlint/cli@20 @commitlint/config-conventional@20
           npx --no-install commitlint --config commitlint.config.mjs --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }}
 
   # Linear history (skills#147): a working branch is rebased onto
