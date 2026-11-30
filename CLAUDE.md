@@ -4,12 +4,18 @@
 
 ## Environment Tooling
 
-In managed environments (e.g. Claude Code on the Web), ALWAYS use the
-tooling the environment itself declares (e.g. GitHub MCP tools for
-GitHub operations). Never fall back to `gh`, `ghx`, `curl`, or similar
-CLIs there — the environment actively sabotages them. The environment's
-tool declarations override any command examples elsewhere in this repo,
-including `AGENTS.md`.
+In a managed environment, use the tooling the environment itself declares.
+The environment's instructions override any command examples elsewhere in this repo,
+including `AGENTS.md`;
+read its declaration each session rather than a tool named here.
+
+In Claude Code on the Web that declaration names `gh api` against REST paths,
+including the platform's routes below `repos/{owner}/{repo}/pulls/{n}/ccr/`
+for review threads, auto-merge and draft state.
+The platform refuses GraphQL there
+("HTTP 403: GitHub GraphQL is not available from Claude Code sessions"),
+so `gh` porcelain (`gh pr`, `gh issue`, `gh repo view`) and anything else that uses GraphQL fails.
+`ghx` and the shims of `AGENTS.md` do not apply there.
 
 ## Principal Precedence
 
