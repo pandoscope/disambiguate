@@ -49,9 +49,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6.0.2
+      # The bundle test runs scripts/build_claude_bundle.sh, which needs
+      # python3.12 as release.yml does; the last version listed is the default.
       - uses: actions/setup-python@v6.2.0
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: |
+            3.12
+            ${{ matrix.python-version }}
       - uses: astral-sh/setup-uv@v8.1.0
         with:
           python-version: ${{ matrix.python-version }}
