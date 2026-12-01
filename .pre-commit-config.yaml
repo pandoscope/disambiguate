@@ -14,12 +14,17 @@ ci:
   autoupdate_commit_msg: "chore(pre-commit.ci): pre-commit autoupdate"
 
 repos:
+  # The rev carries @commitlint/cli 20; the preset is pinned to that
+  # major, since a newer preset major needs rules the older CLI lacks.
+  # Bump agentic_commitlint_major with the rev.
   - repo: https://github.com/alessandrojcm/commitlint-pre-commit-hook
     rev: v9.24.0
     hooks:
       - id: commitlint
         stages: [commit-msg]
-        additional_dependencies: ["@commitlint/config-conventional"]
+        # Unversioned, a fresh install takes the latest preset, whose
+        # rules an older cli lacks, and every commit crashes (#344).
+        additional_dependencies: ["@commitlint/config-conventional@20"]
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
@@ -152,7 +157,9 @@ repos:
         name: disambiguate --lint
         entry: uvx disambiguate==0.4.0 --lint
         language: system
-        files: ^docs/glossary/
+        # The glossary and every lint root (#256): a README edit can
+        # orphan a term as surely as a glossary edit can.
+        files: '^(docs/glossary/|README\.md$)'
         pass_filenames: false
       # Prose reachable from the roots that names a term without linking
       # it, or uses an avoided spelling (#267). .drift-baseline.json

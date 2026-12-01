@@ -4,12 +4,18 @@
 
 ## Environment Tooling
 
-In managed environments (e.g. Claude Code on the Web), ALWAYS use the
-tooling the environment itself declares (e.g. GitHub MCP tools for
-GitHub operations). Never fall back to `gh`, `ghx`, `curl`, or similar
-CLIs there — the environment actively sabotages them. The environment's
-tool declarations override any command examples elsewhere in this repo,
-including `AGENTS.md`.
+In a managed environment, use the tooling the environment itself declares.
+The environment's instructions override any command examples elsewhere in this repo,
+including `AGENTS.md`;
+read its declaration each session rather than a tool named here.
+
+In Claude Code on the Web that declaration names `gh api` against REST paths,
+including the platform's routes below `repos/{owner}/{repo}/pulls/{n}/ccr/`
+for review threads, auto-merge and draft state.
+The platform refuses GraphQL there
+("HTTP 403: GitHub GraphQL is not available from Claude Code sessions"),
+so `gh` porcelain (`gh pr`, `gh issue`, `gh repo view`) and anything else that uses GraphQL fails.
+`ghx` and the shims of `AGENTS.md` do not apply there.
 
 ## Principal Precedence
 
@@ -47,6 +53,19 @@ API budget per-account, shared by all sessions.
 
 New non-obvious findings — tools, environment, failure modes — go in
 this file, tersely.
+
+- Cloud sessions: the git proxy drops `git push --delete`;
+  delete a branch in the web UI.
+- After a repository rename, the session reaches the renamed repository under the old name
+  until a new repository takes that name.
+- The local commitlint hook rejects `fixup!` headers:
+  run `prek run --all-files`, commit with `--no-verify`, and fold before pushing.
+- Aim a `fixup!` at the last commit that touched its lines;
+  an older target conflicts on folding when later commits changed the same lines.
+- Cloud sessions: of two attached repositories with one name, the harness clones only one;
+  check `git remote get-url origin` before trusting such a checkout.
+- Cloud sessions: a repository in the session's scope that is missing on disk
+  can be cloned by hand into another directory.
 
 ## Pull Requests
 

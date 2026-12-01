@@ -263,7 +263,7 @@ tracker-posted content follows "Tracker Content Formatting" above.
 
 ### Agentic Engineering Workflow
 
-Use `gh` for all repository interaction. `ghx` and `tea` are disabled — calling them tells you to use `gh` instead (enforced via shims in `scripts/agent-shims/`, on PATH in agent sessions only; tracker access through MCP tools is not gated by the shims).
+Use `gh` for all repository interaction. `ghx` and `tea` are disabled — calling them tells you to use `gh` instead (enforced via shims in `scripts/agent-shims/`, on PATH in agent sessions only; tracker access through MCP tools is not gated by the shims). This holds outside managed environments; in one, `CLAUDE.md` § Environment Tooling governs.
 
 #### Available `gh` verbs
 

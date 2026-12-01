@@ -16,7 +16,13 @@
 # could not write it.
 set -euo pipefail
 
-cd "$(git rev-parse --show-toplevel)"
+# copier may render into a plain directory (the task runs either way):
+# there is no repo to converge, so say so and leave the files alone.
+if ! top="$(git rev-parse --show-toplevel 2>/dev/null)"; then
+    echo "drift_baseline: not inside a git work tree, nothing to seed"
+    exit 0
+fi
+cd "$top"
 
 baseline=.drift-baseline.json
 if [ -f "$baseline" ]; then

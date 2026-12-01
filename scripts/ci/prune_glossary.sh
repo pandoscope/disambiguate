@@ -32,7 +32,13 @@ for arg in "$@"; do
     esac
 done
 
-cd "$(git rev-parse --show-toplevel)"
+# copier may render into a plain directory (the task runs either way):
+# there is no repo to converge, so say so and leave the files alone.
+if ! top="$(git rev-parse --show-toplevel 2>/dev/null)"; then
+    echo "prune_glossary: not inside a git work tree, nothing to prune"
+    exit 0
+fi
+cd "$top"
 
 pin=""
 if [ -f scripts/ci/disambiguate-version ]; then
