@@ -395,8 +395,20 @@ def test_drift_reports_unlinked_term_and_fails(tmp_path: Path) -> None:
 
 
 def test_drift_clean_corpus_exits_zero(tmp_path: Path) -> None:
-    project = _setup_project(tmp_path)
-    code, _, stderr = _run(["--drift"], project)
+    # Its own glossary of hyphenated slugs: the shared fixture's one-word
+    # slugs `a`, `b` and `c` are not a clean glossary for every drift-check.
+    (tmp_path / ".git").mkdir()
+    glossary = tmp_path / "docs" / "glossary"
+    glossary.mkdir(parents=True)
+    (glossary / "topological-order.md").write_text(
+        "## Topological Order\n\nbody\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "README.md").write_text(
+        "[topological-order](docs/glossary/topological-order.md)\n",
+        encoding="utf-8",
+    )
+    code, _, stderr = _run(["--drift"], tmp_path)
     assert code == 0
     assert stderr == ""
 
