@@ -19,6 +19,12 @@ DECISION:IFACE — config schema is `drift-ignore` (list of rule-codes) and
 inline hints cover their own line and the one below; the stale finding's
 rule-code is `stale-suppression`. None of these names were pinned by the
 ticket.
+
+DECISION:IFACE — a file-level hint may state its reason as free text
+after the brackets: `<!-- d10e: ignore-file[bare-term] <reason> -->`.
+Every rule-code accepts the reason; only the rule-codes in
+REASON_REQUIRED_RULE_CODES need one to suppress (#105). Inline hints
+take a target term in that position and so carry no reason.
 """
 
 from __future__ import annotations
@@ -40,8 +46,14 @@ _INLINE_HINT_RE = re.compile(
 )
 
 _FILE_HINT_RE = re.compile(
-    r"<!--\s*(?:d10e|disambiguate):\s*ignore-file\[(?P<rule>[a-z0-9-]+)\]\s*-->"
+    r"<!--\s*(?:d10e|disambiguate):\s*ignore-file\[(?P<rule>[a-z0-9-]+)\]"
+    r"(?:[ \t]+(?P<reason>[^\n>]*?))?\s*-->"
 )
+
+# Rule-codes whose hints suppress a finding only when they state a reason.
+# An exception to `bare-term` is a judgment about the term, and the reason
+# is what lets a reviewer check it (#105).
+REASON_REQUIRED_RULE_CODES = frozenset({"bare-term"})
 
 
 @dataclass(frozen=True)
@@ -181,10 +193,12 @@ class FileHint:
 
     line: 1-based line the hint sits on (used only for reporting).
     rule_code: the rule-code disabled for the whole document.
+    reason: the text after the brackets, or None when the hint states none.
     """
 
     line: int
     rule_code: str
+    reason: str | None = None
 
 
 def parse_file_hints(text: str) -> list[FileHint]:
@@ -205,8 +219,33 @@ def parse_file_hints(text: str) -> list[FileHint]:
         if _in_spans(match.start(), match.end(), code_spans):
             continue
         line = 1 + text.count("\n", 0, match.start())
-        hints.append(FileHint(line=line, rule_code=match.group("rule")))
+        reason = match.group("reason")
+        hints.append(
+            FileHint(
+                line=line,
+                rule_code=match.group("rule"),
+                reason=reason.strip() if reason else None,
+            )
+        )
     return hints
+
+
+def file_hint_suppresses(hint: FileHint, rule_code: str) -> bool:
+    """
+    Return True when the file-level `hint` silences findings of `rule_code`.
+
+    hint: a parsed file-level hint.
+    rule_code: rule-code of the finding in question.
+
+    Returns
+    -------
+    True when the hint names `rule_code` and, for a rule-code in
+    REASON_REQUIRED_RULE_CODES, states a reason; False otherwise.
+
+    """
+    if hint.rule_code != rule_code:
+        return False
+    return rule_code not in REASON_REQUIRED_RULE_CODES or hint.reason is not None
 
 
 def inline_hint_covers(hint: InlineHint, rule_code: str, line: int, term: str) -> bool:

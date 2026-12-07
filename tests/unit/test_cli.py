@@ -395,8 +395,20 @@ def test_drift_reports_unlinked_term_and_fails(tmp_path: Path) -> None:
 
 
 def test_drift_clean_corpus_exits_zero(tmp_path: Path) -> None:
-    project = _setup_project(tmp_path)
-    code, _, stderr = _run(["--drift"], project)
+    # Its own glossary of hyphenated slugs: the shared fixture's one-word
+    # slugs `a`, `b` and `c` are not a clean glossary for every drift-check.
+    (tmp_path / ".git").mkdir()
+    glossary = tmp_path / "docs" / "glossary"
+    glossary.mkdir(parents=True)
+    (glossary / "topological-order.md").write_text(
+        "## Topological Order\n\nbody\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "README.md").write_text(
+        "[topological-order](docs/glossary/topological-order.md)\n",
+        encoding="utf-8",
+    )
+    code, _, stderr = _run(["--drift"], tmp_path)
     assert code == 0
     assert stderr == ""
 
@@ -484,3 +496,83 @@ def test_stale_baseline_entry_is_fatal_and_names_the_flag(tmp_path: Path) -> Non
     assert "stale-baseline" in stderr
     assert "guide.md:unlinked-term:topological-order" in stderr
     assert "--write-baseline" in stderr
+
+
+def _bare_term_project(tmp_path: Path, widget_body: str = "## Widget\n\nA.\n") -> Path:
+    """Build a repo whose glossary holds the one-word `widget` (#105)."""
+    (tmp_path / ".git").mkdir()
+    glossary = tmp_path / "docs" / "glossary"
+    glossary.mkdir(parents=True)
+    (glossary / "widget.md").write_text(widget_body, encoding="utf-8")
+    (glossary / "blue-widget.md").write_text(
+        "## Blue Widget\n\nA [widget](widget.md) painted blue.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "README.md").write_text(
+        "[widget](docs/glossary/widget.md) "
+        "[blue widget](docs/glossary/blue-widget.md)\n",
+        encoding="utf-8",
+    )
+    return tmp_path
+
+
+def test_lint_output_ignores_bare_terms_and_their_hints(tmp_path: Path) -> None:
+    project = _bare_term_project(
+        tmp_path,
+        widget_body="## Widget\n\n<!-- d10e: ignore-file[bare-term] -->\n\nA.\n",
+    )
+    code, stdout, stderr = _run(["--lint"], project)
+    assert (code, stdout, stderr) == (0, "", "")
+
+
+def test_dogfood_drift_passes_against_project() -> None:
+    """The repository's own prose and glossary pass every drift-check."""
+    code, _, stderr = _run(["--drift"], PROJECT_ROOT)
+    assert code == 0, f"dogfood drift failed: {stderr}"
+
+
+def test_baselined_bare_term_passes_and_its_rename_is_stale(tmp_path: Path) -> None:
+    project = _bare_term_project(tmp_path)
+    code, _, _ = _run(["--drift", "--write-baseline"], project)
+    assert code == 0
+    baseline = (tmp_path / ".drift-baseline.json").read_text(encoding="utf-8")
+    assert "docs/glossary/widget.md:bare-term:widget" in baseline
+    code, _, stderr = _run(["--drift"], project)
+    assert code == 0, stderr
+
+    glossary = tmp_path / "docs" / "glossary"
+    (glossary / "widget.md").unlink()
+    (glossary / "round-widget.md").write_text(
+        "## Round Widget\n\nA round thing.\n", encoding="utf-8"
+    )
+    (glossary / "blue-widget.md").write_text(
+        "## Blue Widget\n\nA [round widget](round-widget.md) painted blue.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "README.md").write_text(
+        "[round widget](docs/glossary/round-widget.md) "
+        "[blue widget](docs/glossary/blue-widget.md)\n",
+        encoding="utf-8",
+    )
+    code, _, stderr = _run(["--drift"], project)
+    assert code == 1
+    assert "stale-baseline" in stderr
+    assert "docs/glossary/widget.md:bare-term:widget" in stderr
+
+
+def test_new_bare_term_outside_the_baseline_fails(tmp_path: Path) -> None:
+    project = _bare_term_project(tmp_path)
+    _run(["--drift", "--write-baseline"], project)
+    (tmp_path / "docs" / "glossary" / "gadget.md").write_text(
+        "## Gadget\n\nAnother thing.\n", encoding="utf-8"
+    )
+    (tmp_path / "README.md").write_text(
+        "[widget](docs/glossary/widget.md) "
+        "[blue widget](docs/glossary/blue-widget.md) "
+        "[gadget](docs/glossary/gadget.md)\n",
+        encoding="utf-8",
+    )
+    code, _, stderr = _run(["--drift"], project)
+    assert code == 1
+    assert "gadget.md:1: bare-term:" in stderr
+    assert "widget.md:1: bare-term:" not in stderr
