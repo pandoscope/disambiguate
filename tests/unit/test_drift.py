@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from disambiguate.drift import run_drift_checks
+from disambiguate.drift import DriftFinding, run_drift_checks
 from disambiguate.glossary import load_glossary
 
 
@@ -18,6 +18,16 @@ def _setup_glossary(tmp_path: Path) -> Path:
     glossary_dir = tmp_path / "glossary"
     glossary_dir.mkdir()
     return glossary_dir
+
+
+def _other_rules(findings: list[DriftFinding]) -> list[DriftFinding]:
+    """
+    Drop `bare-term` findings, which judge the fixture glossary itself.
+
+    The fixtures name one-word terms such as `widget`; tests about the
+    prose rules assert their complete findings without those.
+    """
+    return [f for f in findings if f.rule_code != "bare-term"]
 
 
 def test_unlinked_mention_produces_one_finding(tmp_path: Path) -> None:
@@ -286,7 +296,7 @@ def test_stale_file_opt_out_is_fatal_finding(tmp_path: Path) -> None:
     )
     glossary = load_glossary(glossary_dir)
     findings = run_drift_checks(glossary, roots=[root])
-    assert [f.rule_code for f in findings] == ["stale-suppression"]
+    assert [f.rule_code for f in _other_rules(findings)] == ["stale-suppression"]
 
 
 def test_stale_config_ignore_is_fatal_finding(tmp_path: Path) -> None:
@@ -299,7 +309,7 @@ def test_stale_config_ignore_is_fatal_finding(tmp_path: Path) -> None:
     glossary = load_glossary(glossary_dir)
     config = DriftConfig(ignore=["unlinked-term"], ignore_paths={}, root=tmp_path)
     findings = run_drift_checks(glossary, roots=[root], config=config)
-    assert [f.rule_code for f in findings] == ["stale-suppression"]
+    assert [f.rule_code for f in _other_rules(findings)] == ["stale-suppression"]
 
 
 def test_inline_hint_shadowed_by_file_opt_out_is_not_stale(tmp_path: Path) -> None:
@@ -327,7 +337,7 @@ def test_inline_hint_shadowed_by_config_is_not_stale(tmp_path: Path) -> None:
     glossary = load_glossary(glossary_dir)
     config = DriftConfig(ignore=["unlinked-term"], ignore_paths={}, root=tmp_path)
     findings = run_drift_checks(glossary, roots=[root], config=config)
-    assert findings == []
+    assert _other_rules(findings) == []
 
 
 def _aliased_project(tmp_path: Path, guide_text: str) -> tuple[Path, Path]:
@@ -404,7 +414,7 @@ def test_wrong_alias_participates_in_baseline(tmp_path: Path) -> None:
         "See the [widget](glossary/widget.md). The gadget spins.\n",
     )
     glossary = load_glossary(glossary_dir)
-    findings = run_drift_checks(glossary, roots=[root])
+    findings = _other_rules(run_drift_checks(glossary, roots=[root]))
     assert [f.rule_code for f in findings] == ["wrong-alias"]
 
     baseline_path = tmp_path / ".drift-baseline.json"
@@ -502,7 +512,7 @@ def test_term_case_is_suppressible_and_baselined(tmp_path: Path) -> None:
     findings = run_drift_checks(glossary, roots=[root], config=config)
     assert [f for f in findings if f.rule_code == "term-case"] == []
 
-    findings = run_drift_checks(glossary, roots=[root])
+    findings = _other_rules(run_drift_checks(glossary, roots=[root]))
     assert [f.rule_code for f in findings] == ["term-case"]
     baseline_path = tmp_path / ".drift-baseline.json"
     save_baseline(baseline_path, findings)
@@ -521,7 +531,7 @@ def test_hint_examples_inside_code_are_not_live_hints(tmp_path: Path) -> None:
     )
     glossary = load_glossary(glossary_dir)
     findings = run_drift_checks(glossary, roots=[root])
-    assert [f.rule_code for f in findings] == ["unlinked-term"]
+    assert [f.rule_code for f in _other_rules(findings)] == ["unlinked-term"]
 
 
 def test_mention_inside_a_heading_is_not_drift(tmp_path: Path) -> None:
