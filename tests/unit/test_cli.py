@@ -529,3 +529,52 @@ def test_dogfood_drift_passes_against_project() -> None:
     """The repository's own prose and glossary pass every drift-check."""
     code, _, stderr = _run(["--drift"], PROJECT_ROOT)
     assert code == 0, f"dogfood drift failed: {stderr}"
+
+
+@pytest.mark.xfail(strict=True)
+def test_baselined_bare_term_passes_and_its_rename_is_stale(tmp_path: Path) -> None:
+    project = _bare_term_project(tmp_path)
+    code, _, _ = _run(["--drift", "--write-baseline"], project)
+    assert code == 0
+    baseline = (tmp_path / ".drift-baseline.json").read_text(encoding="utf-8")
+    assert "docs/glossary/widget.md:bare-term:widget" in baseline
+    code, _, stderr = _run(["--drift"], project)
+    assert code == 0, stderr
+
+    glossary = tmp_path / "docs" / "glossary"
+    (glossary / "widget.md").unlink()
+    (glossary / "round-widget.md").write_text(
+        "## Round Widget\n\nA round thing.\n", encoding="utf-8"
+    )
+    (glossary / "blue-widget.md").write_text(
+        "## Blue Widget\n\nA [round widget](round-widget.md) painted blue.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "README.md").write_text(
+        "[round widget](docs/glossary/round-widget.md) "
+        "[blue widget](docs/glossary/blue-widget.md)\n",
+        encoding="utf-8",
+    )
+    code, _, stderr = _run(["--drift"], project)
+    assert code == 1
+    assert "stale-baseline" in stderr
+    assert "docs/glossary/widget.md:bare-term:widget" in stderr
+
+
+@pytest.mark.xfail(strict=True)
+def test_new_bare_term_outside_the_baseline_fails(tmp_path: Path) -> None:
+    project = _bare_term_project(tmp_path)
+    _run(["--drift", "--write-baseline"], project)
+    (tmp_path / "docs" / "glossary" / "gadget.md").write_text(
+        "## Gadget\n\nAnother thing.\n", encoding="utf-8"
+    )
+    (tmp_path / "README.md").write_text(
+        "[widget](docs/glossary/widget.md) "
+        "[blue widget](docs/glossary/blue-widget.md) "
+        "[gadget](docs/glossary/gadget.md)\n",
+        encoding="utf-8",
+    )
+    code, _, stderr = _run(["--drift"], project)
+    assert code == 1
+    assert "gadget.md:1: bare-term:" in stderr
+    assert "widget.md:1: bare-term:" not in stderr
