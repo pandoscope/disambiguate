@@ -26,3 +26,10 @@ Shipped drift-checks:
   first letter (`Disambiguate`) are indistinguishable from heading style
   and derive as common nouns; the per-term override planned in backlog
   B2 (#41) is the escape hatch beyond suppression.
+- `bare-term`: a [glossary](glossary.md) term whose [slug](slug.md) holds no hyphen.
+  A single general word clashes later with another meaning of that word,
+  and its bare use in prose cannot be told from the everyday word.
+  The finding sits on the term's own file and asks for a word that says which one is meant,
+  or for the reason the term stays a single word.
+  That reason goes on an `ignore-file[bare-term]` hint in the term's file;
+  see [ignore-hint](ignore-hint.md).

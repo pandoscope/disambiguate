@@ -80,7 +80,11 @@ backs [from-mode](docs/glossary/from-mode.md) and `--explain`.
 
 `--drift` detects [drift](docs/glossary/drift.md) — prose that uses the
 vocabulary without following it: terms mentioned but never linked, and (as
-the checks grow) forbidden synonyms and wrong casing. Each
+the checks grow) forbidden synonyms and wrong casing.
+It also reports a glossary term named by one general word (`bare-term`):
+add a word that says which one is meant,
+or state the reason for the exception on an `ignore-file[bare-term]` hint in the term's file.
+Each
 [drift-check](docs/glossary/drift-check.md) reports fatal findings named by
 a stable [rule-code](docs/glossary/rule-code.md); false positives are
 silenced precisely with [ignore-hints](docs/glossary/ignore-hint.md), and

@@ -100,6 +100,8 @@ matching nothing anymore is a fatal `stale-baseline` finding. Only
 `--drift --write-baseline` writes the file — a plain run is read-only.
 Drift-checks are deliberately separate from `--lint`: lint validates the
 glossary, drift validates the prose that uses it.
+The one [drift-check](glossary/drift-check.md) on the glossary, `bare-term`,
+is drift so that the baseline can grandfather the one-word terms a repository already has.
 
 ## Glossary auto-discovery
 
