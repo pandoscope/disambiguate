@@ -496,3 +496,36 @@ def test_stale_baseline_entry_is_fatal_and_names_the_flag(tmp_path: Path) -> Non
     assert "stale-baseline" in stderr
     assert "guide.md:unlinked-term:topological-order" in stderr
     assert "--write-baseline" in stderr
+
+
+def _bare_term_project(tmp_path: Path, widget_body: str = "## Widget\n\nA.\n") -> Path:
+    """Build a repo whose glossary holds the one-word `widget` (#105)."""
+    (tmp_path / ".git").mkdir()
+    glossary = tmp_path / "docs" / "glossary"
+    glossary.mkdir(parents=True)
+    (glossary / "widget.md").write_text(widget_body, encoding="utf-8")
+    (glossary / "blue-widget.md").write_text(
+        "## Blue Widget\n\nA [widget](widget.md) painted blue.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "README.md").write_text(
+        "[widget](docs/glossary/widget.md) "
+        "[blue widget](docs/glossary/blue-widget.md)\n",
+        encoding="utf-8",
+    )
+    return tmp_path
+
+
+def test_lint_output_ignores_bare_terms_and_their_hints(tmp_path: Path) -> None:
+    project = _bare_term_project(
+        tmp_path,
+        widget_body="## Widget\n\n<!-- d10e: ignore-file[bare-term] -->\n\nA.\n",
+    )
+    code, stdout, stderr = _run(["--lint"], project)
+    assert (code, stdout, stderr) == (0, "", "")
+
+
+def test_dogfood_drift_passes_against_project() -> None:
+    """The repository's own prose and glossary pass every drift-check."""
+    code, _, stderr = _run(["--drift"], PROJECT_ROOT)
+    assert code == 0, f"dogfood drift failed: {stderr}"
