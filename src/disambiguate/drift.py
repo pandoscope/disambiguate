@@ -10,7 +10,7 @@ checks.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .glossary import Glossary, Term
@@ -18,14 +18,18 @@ from .lint import walk_reachable
 from .mentions import find_mentions
 from .parser import extract_all_link_slugs, extract_avoided_terms
 from .suppressions import (
+    REASON_REQUIRED_RULE_CODES,
     DriftConfig,
     FileHint,
     InlineHint,
+    file_hint_suppresses,
     glob_covers,
     inline_hint_covers,
     parse_file_hints,
     parse_inline_hints,
 )
+
+BARE_TERM = "bare-term"
 
 
 @dataclass(frozen=True)
@@ -255,6 +259,62 @@ def _check_term_case(glossary: Glossary, corpus: dict[Path, str]) -> list[DriftF
     return findings
 
 
+def _heading_line(body: str) -> int:
+    """Return the 1-based line of the first H2 heading in `body`, else 1."""
+    for index, line in enumerate(body.splitlines(), start=1):
+        if line.startswith("## "):
+            return index
+    return 1
+
+
+def _bare_term_message(slug: str, reason_missing: bool) -> str:
+    """
+    Return the message of a `bare-term` finding about `slug`.
+
+    slug: the one-word slug the finding is about.
+    reason_missing: True when a bare-term hint covers the finding but
+        states no reason, so it does not suppress it.
+    """
+    hint = "<!-- d10e: ignore-file[bare-term] <reason> -->"
+    if reason_missing:
+        return (
+            f"term {slug!r} is a single word, and its bare-term ignore-hint "
+            f"states no reason, so it does not suppress this finding; write "
+            f"the reason after the brackets, as in {hint} in this file, or "
+            f"add a word that says which {slug} is meant"
+        )
+    return (
+        f"term {slug!r} is a single word, which prose cannot tell from the "
+        f"everyday word; add a word that says which {slug} is meant, or "
+        f"state the reason for an exception with {hint} in this file"
+    )
+
+
+def _check_bare_terms(glossary: Glossary) -> list[DriftFinding]:
+    """
+    Report every glossary term whose slug holds no hyphen.
+
+    The finding sits on the term's own file, at its H2 heading, so a
+    file-level hint there can carry the reason for an exception. Every
+    term is judged, whether or not the corpus walk reaches its file.
+    """
+    findings: list[DriftFinding] = []
+    for slug in sorted(glossary.terms):
+        if "-" in slug:
+            continue
+        term = glossary.terms[slug]
+        findings.append(
+            DriftFinding(
+                rule_code=BARE_TERM,
+                path=term.path.resolve(),
+                line=_heading_line(term.body),
+                term=slug,
+                message=_bare_term_message(slug, reason_missing=False),
+            )
+        )
+    return findings
+
+
 def _read_corpus(glossary: Glossary, roots: list[Path]) -> dict[Path, str]:
     """Read every document reachable from `roots` into memory, keyed by path."""
     corpus: dict[Path, str] = {}
@@ -285,13 +345,49 @@ def run_drift_checks(
     raw_findings = _check_unlinked_terms(glossary, corpus)
     raw_findings.extend(_check_wrong_aliases(glossary, corpus))
     raw_findings.extend(_check_term_case(glossary, corpus))
-    return _apply_suppressions(raw_findings, corpus, config)
+    bare_findings = _check_bare_terms(glossary)
+    raw_findings.extend(bare_findings)
+    term_files = {
+        finding.path: finding.path.read_text(encoding="utf-8")
+        for finding in bare_findings
+        if finding.path not in corpus
+    }
+    return _apply_suppressions(raw_findings, corpus, config, term_files)
+
+
+def _hint_maps(
+    corpus: dict[Path, str], term_files: dict[Path, str]
+) -> tuple[dict[Path, list[InlineHint]], dict[Path, list[FileHint]]]:
+    """
+    Parse the inline and file-level hints of every document a finding names.
+
+    corpus: documents the walk reached, path -> text.
+    term_files: term files outside the corpus that carry a `bare-term`
+        finding, path -> text.
+
+    Returns
+    -------
+    A pair (inline_by_path, file_hints_by_path) covering both maps' paths.
+    A term file outside the corpus contributes only its `bare-term` file
+    hints: no other drift-check reads it, so its other hints are neither
+    used nor judged stale.
+
+    """
+    inline_by_path = {path: parse_inline_hints(text) for path, text in corpus.items()}
+    file_hints_by_path = {path: parse_file_hints(text) for path, text in corpus.items()}
+    for path, text in term_files.items():
+        inline_by_path[path] = []
+        file_hints_by_path[path] = [
+            hint for hint in parse_file_hints(text) if hint.rule_code == BARE_TERM
+        ]
+    return inline_by_path, file_hints_by_path
 
 
 def _apply_suppressions(
     findings: list[DriftFinding],
     corpus: dict[Path, str],
     config: DriftConfig | None = None,
+    term_files: dict[Path, str] | None = None,
 ) -> list[DriftFinding]:
     """
     Drop findings covered by a suppression; report stale suppressions.
@@ -301,22 +397,36 @@ def _apply_suppressions(
     `stale-suppression` finding, unless a coarser suppression of the same
     rule-code shadows it (an inline hint under a file-level opt-out, or
     either under a config ignore, must not be reported stale).
+
+    A hint for a rule-code in REASON_REQUIRED_RULE_CODES suppresses only
+    when it states a reason; inline hints carry none. A finding such a
+    hint covers without a reason is kept with a message naming the
+    missing reason, and the hint counts as used, not stale.
     """
-    inline_by_path = {path: parse_inline_hints(text) for path, text in corpus.items()}
-    file_hints_by_path = {path: parse_file_hints(text) for path, text in corpus.items()}
+    inline_by_path, file_hints_by_path = _hint_maps(corpus, term_files or {})
     kept: list[DriftFinding] = []
     for finding in findings:
-        file_rules = {hint.rule_code for hint in file_hints_by_path[finding.path]}
         if config is not None and config.covers(finding.rule_code, finding.path):
             continue
-        if finding.rule_code in file_rules:
+        file_hints = [
+            hint
+            for hint in file_hints_by_path[finding.path]
+            if hint.rule_code == finding.rule_code
+        ]
+        if any(file_hint_suppresses(hint, finding.rule_code) for hint in file_hints):
             continue
-        hints = inline_by_path[finding.path]
-        if any(
-            inline_hint_covers(hint, finding.rule_code, finding.line, finding.term)
-            for hint in hints
-        ):
+        inline_hints = [
+            hint
+            for hint in inline_by_path[finding.path]
+            if inline_hint_covers(hint, finding.rule_code, finding.line, finding.term)
+        ]
+        reason_required = finding.rule_code in REASON_REQUIRED_RULE_CODES
+        if inline_hints and not reason_required:
             continue
+        if reason_required and (file_hints or inline_hints):
+            finding = replace(
+                finding, message=_bare_term_message(finding.term, reason_missing=True)
+            )
         kept.append(finding)
 
     kept.extend(

@@ -531,7 +531,6 @@ def test_dogfood_drift_passes_against_project() -> None:
     assert code == 0, f"dogfood drift failed: {stderr}"
 
 
-@pytest.mark.xfail(strict=True)
 def test_baselined_bare_term_passes_and_its_rename_is_stale(tmp_path: Path) -> None:
     project = _bare_term_project(tmp_path)
     code, _, _ = _run(["--drift", "--write-baseline"], project)
@@ -561,7 +560,6 @@ def test_baselined_bare_term_passes_and_its_rename_is_stale(tmp_path: Path) -> N
     assert "docs/glossary/widget.md:bare-term:widget" in stderr
 
 
-@pytest.mark.xfail(strict=True)
 def test_new_bare_term_outside_the_baseline_fails(tmp_path: Path) -> None:
     project = _bare_term_project(tmp_path)
     _run(["--drift", "--write-baseline"], project)

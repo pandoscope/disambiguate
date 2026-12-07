@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from disambiguate.drift import DriftFinding, run_drift_checks
 from disambiguate.glossary import load_glossary
 from disambiguate.suppressions import DriftConfig
@@ -44,7 +42,6 @@ def _bare(findings: list[DriftFinding]) -> list[DriftFinding]:
     return [f for f in findings if f.rule_code == "bare-term"]
 
 
-@pytest.mark.xfail(strict=True)
 def test_one_word_term_gives_one_bare_term_finding_on_its_file(
     tmp_path: Path,
 ) -> None:
@@ -56,7 +53,6 @@ def test_one_word_term_gives_one_bare_term_finding_on_its_file(
     assert "'widget'" in bare[0].message
 
 
-@pytest.mark.xfail(strict=True)
 def test_bare_term_message_says_what_to_do(tmp_path: Path) -> None:
     _project(tmp_path)
     message = _bare(_drift(tmp_path))[0].message
@@ -64,13 +60,11 @@ def test_bare_term_message_says_what_to_do(tmp_path: Path) -> None:
     assert "<!-- d10e: ignore-file[bare-term] <reason> -->" in message
 
 
-@pytest.mark.xfail(strict=True)
 def test_bare_term_finding_sits_on_the_heading_line(tmp_path: Path) -> None:
     _project(tmp_path, widget_body="<!-- d10e: auto-prune -->\n\n## Widget\n\nA.\n")
     assert [f.line for f in _bare(_drift(tmp_path))] == [3]
 
 
-@pytest.mark.xfail(strict=True)
 def test_bare_term_outside_the_corpus_is_still_reported(tmp_path: Path) -> None:
     _project(tmp_path)
     (tmp_path / "README.md").write_text(
@@ -82,7 +76,6 @@ def test_bare_term_outside_the_corpus_is_still_reported(tmp_path: Path) -> None:
     assert [f.term for f in _bare(_drift(tmp_path))] == ["widget"]
 
 
-@pytest.mark.xfail(strict=True)
 def test_file_hint_with_a_reason_suppresses_bare_term(tmp_path: Path) -> None:
     _project(tmp_path)
     assert [f.term for f in _bare(_drift(tmp_path))] == ["widget"]
@@ -98,7 +91,6 @@ def test_file_hint_with_a_reason_suppresses_bare_term(tmp_path: Path) -> None:
     assert [f for f in findings if f.rule_code == "stale-suppression"] == []
 
 
-@pytest.mark.xfail(strict=True)
 def test_file_hint_without_a_reason_keeps_bare_term_and_names_it(
     tmp_path: Path,
 ) -> None:
@@ -114,7 +106,6 @@ def test_file_hint_without_a_reason_keeps_bare_term_and_names_it(
     assert [f for f in findings if f.rule_code == "stale-suppression"] == []
 
 
-@pytest.mark.xfail(strict=True)
 def test_inline_hint_cannot_carry_a_reason_and_keeps_bare_term(
     tmp_path: Path,
 ) -> None:
@@ -129,7 +120,6 @@ def test_inline_hint_cannot_carry_a_reason_and_keeps_bare_term(
     assert [f for f in findings if f.rule_code == "stale-suppression"] == []
 
 
-@pytest.mark.xfail(strict=True)
 def test_bare_term_hint_in_a_hyphenated_term_file_is_stale(tmp_path: Path) -> None:
     _project(tmp_path)
     (tmp_path / "docs" / "glossary" / "blue-widget.md").write_text(
@@ -159,7 +149,6 @@ def test_file_hint_of_another_rule_needs_no_reason(tmp_path: Path) -> None:
     assert [f for f in findings if f.rule_code == "stale-suppression"] == []
 
 
-@pytest.mark.xfail(strict=True)
 def test_file_hint_of_another_rule_may_carry_a_reason(tmp_path: Path) -> None:
     _project(tmp_path)
     (tmp_path / "README.md").write_text(
@@ -175,7 +164,6 @@ def test_file_hint_of_another_rule_may_carry_a_reason(tmp_path: Path) -> None:
     assert [f for f in findings if f.rule_code == "unlinked-term"] == []
 
 
-@pytest.mark.xfail(strict=True)
 def test_config_ignore_covers_bare_term(tmp_path: Path) -> None:
     _project(tmp_path)
     config = DriftConfig(ignore=["bare-term"], ignore_paths={}, root=tmp_path)
@@ -184,7 +172,6 @@ def test_config_ignore_covers_bare_term(tmp_path: Path) -> None:
     assert [f for f in findings if f.rule_code == "stale-suppression"] == []
 
 
-@pytest.mark.xfail(strict=True)
 def test_config_ignore_paths_covers_bare_term(tmp_path: Path) -> None:
     _project(tmp_path)
     (tmp_path / "docs" / "glossary" / "gadget.md").write_text(
