@@ -64,6 +64,7 @@ _D10E_ANNOTATION_RE = re.compile(r"<!--\s*d10e:\s*(?P<annotations>[^>]*?)\s*-->"
 
 AUTO_PRUNE = "auto-prune"
 PROPER_NOUN = "proper-noun"
+COMMON_NOUN = "common-noun"
 
 # Avoided-terms line (ADR 0001): literal `_Avoid_:` prefix, then
 # comma-separated aliases on the same line.
@@ -247,7 +248,10 @@ def parse_term_text(slug: str, text: str) -> ParsedTerm:
     canonical_name = _extract_canonical_name(text)
     link_slugs = extract_all_link_slugs(text)
     annotations = extract_d10e_annotations(text)
-    declared_case = PROPER_NOUN if PROPER_NOUN in annotations else None
+    declared_case = None
+    for case in (PROPER_NOUN, COMMON_NOUN):
+        if case in annotations:
+            declared_case = case
     return ParsedTerm(
         slug=slug,
         canonical_name=canonical_name,

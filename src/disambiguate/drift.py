@@ -16,7 +16,12 @@ from pathlib import Path
 from .glossary import Glossary, Term
 from .lint import walk_reachable
 from .mentions import find_mentions
-from .parser import PROPER_NOUN, extract_all_link_slugs, extract_avoided_terms
+from .parser import (
+    COMMON_NOUN,
+    PROPER_NOUN,
+    extract_all_link_slugs,
+    extract_avoided_terms,
+)
 from .suppressions import (
     DriftConfig,
     FileHint,
@@ -175,6 +180,8 @@ def _is_proper_noun_term(term: Term) -> bool:
     """
     if term.declared_case == PROPER_NOUN:
         return True
+    if term.declared_case == COMMON_NOUN:
+        return False
     return _is_proper_noun(term.canonical_name or term.slug)
 
 
@@ -182,7 +189,7 @@ def _expected_prose_forms(term: Term) -> set[str]:
     """
     Return the spellings of `term` accepted in mid-sentence prose.
 
-    Common nouns expect the H2 name with its heading capital lowered;
+    Common nouns expect the H2 name lowercased;
     proper nouns expect the H2 name verbatim. The hyphenated slug is also
     accepted when it is not merely a case-variant of the name (an
     identifier-shaped reference like `github-format` reads deliberately;
@@ -195,9 +202,7 @@ def _expected_prose_forms(term: Term) -> set[str]:
         if term.slug.lower() != name.lower():
             forms.add(term.slug)
     else:
-        first, _, rest = name.partition(" ")
-        lowered = first.lower() + (" " + rest if rest else "")
-        forms.add(lowered)
+        forms.add(name.lower())
         forms.add(term.slug)
     return forms
 

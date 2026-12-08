@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from disambiguate.drift import DriftFinding, run_drift_checks
 from disambiguate.glossary import load_glossary
 
@@ -49,7 +47,6 @@ def test_proper_noun_declaration_overrides_heading_derived_casing(
     assert "'Pando'" in case[0].message
 
 
-@pytest.mark.xfail(strict=True)
 def test_common_noun_declaration_overrides_heading_derived_casing(
     tmp_path: Path,
 ) -> None:
