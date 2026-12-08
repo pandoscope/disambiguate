@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from disambiguate.drift import DriftFinding, run_drift_checks
 from disambiguate.glossary import load_glossary
 
@@ -45,3 +47,24 @@ def test_proper_noun_declaration_overrides_heading_derived_casing(
     assert len(case) == 1
     assert case[0].term == "pando"
     assert "'Pando'" in case[0].message
+
+
+@pytest.mark.xfail(strict=True)
+def test_common_noun_declaration_overrides_heading_derived_casing(
+    tmp_path: Path,
+) -> None:
+    root = _project(
+        tmp_path,
+        "rule-set",
+        "## Rule Set\n\n<!-- d10e: common-noun -->\n\nA set of rules.\n",
+        "See the [rule set](glossary/rule-set.md). Then load the rule set.\n",
+    )
+    assert _term_case_findings(tmp_path, root) == []
+
+    (tmp_path / "guide.md").write_text(
+        "See the [rule set](glossary/rule-set.md). Then load the Rule Set.\n",
+        encoding="utf-8",
+    )
+    case = _term_case_findings(tmp_path, root)
+    assert len(case) == 1
+    assert "'rule set'" in case[0].message
