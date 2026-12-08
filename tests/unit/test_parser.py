@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from disambiguate.parser import ParsedTerm, parse_term_text
 
 
@@ -142,6 +144,13 @@ def test_auto_prune_marker_is_parsed_as_consent() -> None:
 
     plain = parse_term_text("grilling", "## Grilling\n\nThe interview loop.\n")
     assert plain.auto_prune is False
+
+
+@pytest.mark.xfail(strict=True)
+def test_term_declaring_both_casings_is_an_error() -> None:
+    text = "## Pando\n\n<!-- d10e: proper-noun, common-noun -->\n\nThe agent.\n"
+    with pytest.raises(ValueError, match=r"slug='pando'.*proper-noun.*common-noun"):
+        parse_term_text("pando", text)
 
 
 def test_extract_avoided_terms_parses_comma_separated_line() -> None:
