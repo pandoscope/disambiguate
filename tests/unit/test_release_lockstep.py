@@ -71,7 +71,6 @@ def test_pyproject_and_module_carry_the_same_version() -> None:
 # The test asserts "at least 0.5.0" rather than "exactly 0.5.0",
 # so the next version bump does not have to edit or delete it;
 # the equality between the surfaces is the lockstep test's job above.
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     "surface, read_version",
     [
