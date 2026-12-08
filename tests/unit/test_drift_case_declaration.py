@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from disambiguate.drift import DriftFinding, run_drift_checks
 from disambiguate.glossary import load_glossary
 
@@ -69,7 +67,6 @@ def test_common_noun_declaration_overrides_heading_derived_casing(
     assert "'rule set'" in case[0].message
 
 
-@pytest.mark.xfail(strict=True)
 def test_term_case_finding_names_a_declared_casing_as_its_source(
     tmp_path: Path,
 ) -> None:

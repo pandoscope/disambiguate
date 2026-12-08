@@ -159,8 +159,8 @@ def _is_proper_noun(name: str) -> bool:
     DECISION:SCOPE — the ticket's "Title-Cased H2 implies proper noun" is
     undecidable for single-word H2s (every H2 here capitalizes its first
     letter), so single-leading-capital derives as common noun. Known
-    misclassification: "Disambiguate". Escape hatches: suppression,
-    baseline, backlog B2 override.
+    misclassification: "Disambiguate". Escape hatches: a `proper-noun`
+    declaration on the term, suppression, baseline.
     """
     words = name.split()
     for index, word in enumerate(words):
@@ -231,9 +231,10 @@ def _is_sentence_initial(text: str, offset: int) -> bool:
 
 def _check_term_case(glossary: Glossary, corpus: dict[Path, str]) -> list[DriftFinding]:
     """
-    Report mid-sentence term-mentions whose casing disagrees with the H2.
+    Report mid-sentence term-mentions whose casing disagrees with the term.
 
-    One finding per (document, term) at the first offending mention.
+    The expected casing is the one the term declares, else the one its H2
+    derives. One finding per (document, term) at the first offending mention.
     Sentence-initial mentions are skipped entirely. A term is never
     checked against its own defining file.
     """
@@ -255,6 +256,10 @@ def _check_term_case(glossary: Glossary, corpus: dict[Path, str]) -> list[DriftF
                 continue
             first = offending[0]
             options = " or ".join(sorted(f"'{form}'" for form in expected))
+            if term.declared_case is None:
+                source = "derived from the term's heading"
+            else:
+                source = "the term declares"
             findings.append(
                 DriftFinding(
                     rule_code="term-case",
@@ -263,7 +268,7 @@ def _check_term_case(glossary: Glossary, corpus: dict[Path, str]) -> list[DriftF
                     term=slug,
                     message=(
                         f"{first.matched!r} disagrees with the casing "
-                        f"derived from the term's heading; write {options} "
+                        f"{source}; write {options} "
                         f"mid-sentence, or suppress with "
                         f"<!-- d10e: ignore[term-case] {slug} -->"
                     ),
