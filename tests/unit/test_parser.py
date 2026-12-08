@@ -146,7 +146,6 @@ def test_auto_prune_marker_is_parsed_as_consent() -> None:
     assert plain.auto_prune is False
 
 
-@pytest.mark.xfail(strict=True)
 def test_term_declaring_both_casings_is_an_error() -> None:
     text = "## Pando\n\n<!-- d10e: proper-noun, common-noun -->\n\nThe agent.\n"
     with pytest.raises(ValueError, match=r"slug='pando'.*proper-noun.*common-noun"):
