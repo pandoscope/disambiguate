@@ -32,6 +32,8 @@ class ParsedTerm:
         excluded.
     auto_prune: the term declares that it may be removed once nothing
         links it. Absent marker means no consent.
+    declared_case: the casing the term declares for mid-sentence prose,
+        overriding the one derived from its H2; None when undeclared.
     """
 
     slug: str
@@ -39,6 +41,7 @@ class ParsedTerm:
     body: str
     link_slugs: list[str]
     auto_prune: bool = False
+    declared_case: str | None = None
 
 
 _FENCED_CODE_RE = re.compile(
@@ -60,6 +63,8 @@ _H2_RE = re.compile(r"^##\s+(?P<name>.+?)\s*$", re.MULTILINE)
 _D10E_ANNOTATION_RE = re.compile(r"<!--\s*d10e:\s*(?P<annotations>[^>]*?)\s*-->")
 
 AUTO_PRUNE = "auto-prune"
+PROPER_NOUN = "proper-noun"
+COMMON_NOUN = "common-noun"
 
 # Avoided-terms line (ADR 0001): literal `_Avoid_:` prefix, then
 # comma-separated aliases on the same line.
@@ -226,6 +231,38 @@ def extract_d10e_annotations(text: str) -> set[str]:
     return annotations
 
 
+def _declared_case(slug: str, annotations: set[str]) -> str | None:
+    """
+    Return the casing a term declares among its `d10e` annotations.
+
+    slug: the term's slug, named in the error.
+    annotations: the term's `d10e` annotations.
+
+    Returns
+    -------
+    PROPER_NOUN or COMMON_NOUN when the term declares that casing;
+    None when it declares neither.
+
+    Raises
+    ------
+    ValueError: the term declares both casings.
+
+    DECISION:SCOPE — a term declaring both casings is an error at load
+    time rather than a lint finding: no casing can be picked for it, and
+    the ticket asks for the declaration only, not a lint check.
+
+    """
+    declared = [case for case in (PROPER_NOUN, COMMON_NOUN) if case in annotations]
+    if len(declared) > 1:
+        raise ValueError(
+            f"Term slug={slug!r} declares both {PROPER_NOUN!r} and "
+            f"{COMMON_NOUN!r}; keep the one casing it takes in prose"
+        )
+    if declared:
+        return declared[0]
+    return None
+
+
 def parse_term_text(slug: str, text: str) -> ParsedTerm:
     """
     Parse the contents of a single term file.
@@ -239,15 +276,21 @@ def parse_term_text(slug: str, text: str) -> ParsedTerm:
     canonical_name is None if no H2 heading is found — the lint reports that as
     a fatal error elsewhere; the parser does not raise.
 
+    Raises
+    ------
+    ValueError: the term declares both proper-noun and common-noun casing.
+
     """
     canonical_name = _extract_canonical_name(text)
     link_slugs = extract_all_link_slugs(text)
+    annotations = extract_d10e_annotations(text)
     return ParsedTerm(
         slug=slug,
         canonical_name=canonical_name,
         body=text,
         link_slugs=link_slugs,
-        auto_prune=AUTO_PRUNE in extract_d10e_annotations(text),
+        auto_prune=AUTO_PRUNE in annotations,
+        declared_case=_declared_case(slug, annotations),
     )
 
 

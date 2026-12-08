@@ -16,13 +16,18 @@ Shipped drift-checks:
 - `wrong-alias`: prose uses an [avoided-term](avoided-term.md) — a
   forbidden synonym — where the canonical term is meant. The finding names
   the canonical term to use instead.
-- `term-case`: a mid-sentence term-mention written with casing that
-  disagrees with the term's H2 heading. Expected casing is derived from
-  the heading: an internal capital (`GitHub`) or a capitalized non-first
-  word (`Term Case`) marks a proper noun kept verbatim; otherwise the
-  heading capital is heading style and prose expects lowercase.
-  Sentence-initial mentions are always skipped — a capital there is
-  grammar, not drift. Single-word proper nouns whose only capital is the
-  first letter (`Disambiguate`) are indistinguishable from heading style
-  and derive as common nouns; the per-term override planned in backlog
-  B2 (#41) is the escape hatch beyond suppression.
+- `term-case`: a mid-sentence term-mention written with casing
+  that disagrees with the casing the term expects.
+  A term can declare that casing on the `d10e` annotation surface.
+  `<!-- d10e: proper-noun -->` expects the H2 name verbatim,
+  and `<!-- d10e: common-noun -->` expects it lowercased.
+  A term that declares both fails to load.
+  Without a declaration, the H2 decides.
+  An internal capital (`GitHub`) or a capitalized non-first word (`Term Case`)
+  marks a proper noun, kept verbatim.
+  Any other H2 is a common noun whose leading capital is heading style,
+  so prose expects it lowercased.
+  This derivation reads a single-word proper noun such as `Disambiguate` as a common noun,
+  so such a term declares `proper-noun`.
+  Sentence-initial mentions are always skipped:
+  a capital there is grammar.
