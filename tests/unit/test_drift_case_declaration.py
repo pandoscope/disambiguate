@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from disambiguate.drift import DriftFinding, run_drift_checks
 from disambiguate.glossary import load_glossary
 
@@ -28,7 +26,6 @@ def _term_case_findings(tmp_path: Path, root: Path) -> list[DriftFinding]:
     return [f for f in findings if f.rule_code == "term-case"]
 
 
-@pytest.mark.xfail(strict=True)
 def test_proper_noun_declaration_overrides_heading_derived_casing(
     tmp_path: Path,
 ) -> None:

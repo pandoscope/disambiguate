@@ -16,7 +16,7 @@ from pathlib import Path
 from .glossary import Glossary, Term
 from .lint import walk_reachable
 from .mentions import find_mentions
-from .parser import extract_all_link_slugs, extract_avoided_terms
+from .parser import PROPER_NOUN, extract_all_link_slugs, extract_avoided_terms
 from .suppressions import (
     DriftConfig,
     FileHint,
@@ -166,6 +166,18 @@ def _is_proper_noun(name: str) -> bool:
     return False
 
 
+def _is_proper_noun_term(term: Term) -> bool:
+    """
+    Return whether `term` takes proper-noun casing in mid-sentence prose.
+
+    A casing the term declares wins; otherwise the casing derives from
+    the H2 canonical name (the slug when the H2 is missing).
+    """
+    if term.declared_case == PROPER_NOUN:
+        return True
+    return _is_proper_noun(term.canonical_name or term.slug)
+
+
 def _expected_prose_forms(term: Term) -> set[str]:
     """
     Return the spellings of `term` accepted in mid-sentence prose.
@@ -178,7 +190,7 @@ def _expected_prose_forms(term: Term) -> set[str]:
     """
     name = term.canonical_name or term.slug
     forms: set[str] = set()
-    if _is_proper_noun(name):
+    if _is_proper_noun_term(term):
         forms.add(name)
         if term.slug.lower() != name.lower():
             forms.add(term.slug)

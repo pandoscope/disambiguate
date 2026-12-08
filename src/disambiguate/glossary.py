@@ -35,6 +35,8 @@ class Term:
     path: absolute path to the source file on disk.
     auto_prune: the term declares that it may be removed once nothing
         links it. Absent marker means no consent.
+    declared_case: the casing the term declares for mid-sentence prose,
+        overriding the one derived from its H2; None when undeclared.
     """
 
     slug: str
@@ -43,6 +45,7 @@ class Term:
     link_slugs: list[str]
     path: Path
     auto_prune: bool = False
+    declared_case: str | None = None
 
 
 @dataclass(frozen=True)
@@ -105,6 +108,7 @@ def load_glossary(root: Path) -> Glossary:
             link_slugs=parsed.link_slugs,
             path=md_path,
             auto_prune=parsed.auto_prune,
+            declared_case=parsed.declared_case,
         )
         logger.debug("loaded term %s from %s", slug, md_path)
 

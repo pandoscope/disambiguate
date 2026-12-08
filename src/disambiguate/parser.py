@@ -32,6 +32,8 @@ class ParsedTerm:
         excluded.
     auto_prune: the term declares that it may be removed once nothing
         links it. Absent marker means no consent.
+    declared_case: the casing the term declares for mid-sentence prose,
+        overriding the one derived from its H2; None when undeclared.
     """
 
     slug: str
@@ -39,6 +41,7 @@ class ParsedTerm:
     body: str
     link_slugs: list[str]
     auto_prune: bool = False
+    declared_case: str | None = None
 
 
 _FENCED_CODE_RE = re.compile(
@@ -60,6 +63,7 @@ _H2_RE = re.compile(r"^##\s+(?P<name>.+?)\s*$", re.MULTILINE)
 _D10E_ANNOTATION_RE = re.compile(r"<!--\s*d10e:\s*(?P<annotations>[^>]*?)\s*-->")
 
 AUTO_PRUNE = "auto-prune"
+PROPER_NOUN = "proper-noun"
 
 # Avoided-terms line (ADR 0001): literal `_Avoid_:` prefix, then
 # comma-separated aliases on the same line.
@@ -242,12 +246,15 @@ def parse_term_text(slug: str, text: str) -> ParsedTerm:
     """
     canonical_name = _extract_canonical_name(text)
     link_slugs = extract_all_link_slugs(text)
+    annotations = extract_d10e_annotations(text)
+    declared_case = PROPER_NOUN if PROPER_NOUN in annotations else None
     return ParsedTerm(
         slug=slug,
         canonical_name=canonical_name,
         body=text,
         link_slugs=link_slugs,
-        auto_prune=AUTO_PRUNE in extract_d10e_annotations(text),
+        auto_prune=AUTO_PRUNE in annotations,
+        declared_case=declared_case,
     )
 
 
