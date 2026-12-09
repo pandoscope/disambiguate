@@ -155,7 +155,7 @@ repos:
         require_serial: true
       - id: disambiguate-lint
         name: disambiguate --lint
-        entry: uvx disambiguate==0.4.0 --lint
+        entry: uvx disambiguate==0.5.0 --lint
         language: system
         # The glossary and every lint root (#256): a README edit can
         # orphan a term as surely as a glossary edit can.
@@ -167,7 +167,7 @@ repos:
       # fails until `--drift --write-baseline` shrinks the file.
       - id: disambiguate-drift
         name: disambiguate --drift
-        entry: uvx disambiguate==0.4.0 --drift
+        entry: uvx disambiguate==0.5.0 --drift
         language: system
         files: \.md$
         pass_filenames: false
