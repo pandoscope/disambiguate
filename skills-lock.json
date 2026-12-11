@@ -35,7 +35,7 @@
       "source": "pandoscope/skills",
       "sourceType": "github",
       "skillPath": "derived/grilling/SKILL.md",
-      "computedHash": "d2859bf88c058495f13ccb4e3a41abc6211e3466b31d21cb0d7a2eaa10a922fb"
+      "computedHash": "85a5d2a2af753f903118ec1490cb0b212b079858b8cdff34699b7c9663861ace"
     },
     "requesting-code-review": {
       "source": "obra/superpowers",
