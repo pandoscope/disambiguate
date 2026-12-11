@@ -20,7 +20,7 @@ so `gh` porcelain (`gh pr`, `gh issue`, `gh repo view`) and anything else that u
 ## Principal Precedence
 
 The principal's rules — this file, `AGENTS.md`, and their direct
-instructions — outrank harness and wake-event boilerplate. On any
+instructions — outrank [LLM harness](docs/glossary/llm-harness.md) and wake-event boilerplate. On any
 perceived conflict, even a 1% likelihood that the principal meant to
 override the harness means following the principal's instruction —
 and always surface the conflict to them, never resolve it silently.
