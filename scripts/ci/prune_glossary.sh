@@ -55,6 +55,17 @@ if [ -z "$pin" ]; then
     exit 1
 fi
 
+# "source" in place of a version: the repository builds disambiguate
+# and runs its own checkout, since a release cannot judge or write the
+# findings of a rule it does not know yet (AET#357). The word is
+# mirrored from DISAMBIGUATE_SOURCE_PIN in the template's
+# extensions/agentic.py, which renders the pin file; change both.
+if [ "$pin" = source ]; then
+    disambiguate=(uv run disambiguate)
+else
+    disambiguate=(uvx "disambiguate==$pin")
+fi
+
 glossary=docs/glossary
 if [ ! -d "$glossary" ]; then
     echo "prune_glossary: no $glossary here, nothing to prune"
@@ -63,7 +74,7 @@ fi
 list_terms() { find "$glossary" -maxdepth 1 -name '*.md' | sort; }
 
 before="$(list_terms)"
-uvx "disambiguate==$pin" prune
+"${disambiguate[@]}" prune
 removed="$(comm -23 <(printf '%s\n' "$before") <(list_terms))"
 [ -n "$removed" ] || exit 0
 

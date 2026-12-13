@@ -59,6 +59,9 @@ repos:
       # Glossary lint, template-owned so repos don't need a colliding
       # core.hooksPath setup. Pinned: disambiguate is pre-alpha and breaks
       # between releases; the pin comes from agentic_disambiguate_version.
+      # This repository builds disambiguate: its hooks run the checked-out
+      # code, since a release cannot judge a rule it does not know yet
+      # (agentic_disambiguate_from_source, AET#357).
       # Roots come from the agentic_disambiguate_roots answer: prek has no
       # repo-owned env file to feed DISAMBIGUATE_ROOTS through, so answer
       # data is the only place roots survive `copier update` unpatched.
@@ -155,7 +158,7 @@ repos:
         require_serial: true
       - id: disambiguate-lint
         name: disambiguate --lint
-        entry: uvx disambiguate==0.5.0 --lint
+        entry: uv run disambiguate --lint
         language: system
         # The glossary and every lint root (#256): a README edit can
         # orphan a term as surely as a glossary edit can.
@@ -167,7 +170,7 @@ repos:
       # fails until `--drift --write-baseline` shrinks the file.
       - id: disambiguate-drift
         name: disambiguate --drift
-        entry: uvx disambiguate==0.5.0 --drift
+        entry: uv run disambiguate --drift
         language: system
         files: \.md$
         pass_filenames: false
