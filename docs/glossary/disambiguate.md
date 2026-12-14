@@ -9,8 +9,8 @@ Disambiguate takes a markdown [glossary](glossary.md), follows the
 selected closure in [topological order](topological-order.md). Three
 operating modes:
 
-- **Default**: render selected slugs (or the whole glossary) — the
-  [resolver](resolver.md) is the engine.
+- **Default**: render selected slugs (or the whole glossary) through the
+  [resolver](resolver.md).
 - **`--from <doc>`**: extract the slugs implicitly used in a document and
   resolve those — see [from-mode](from-mode.md).
 - **`--lint`**: validate the glossary's structural integrity — see
@@ -19,8 +19,9 @@ operating modes:
 Plus `--explain`, which always renders Disambiguate's own bundled glossary
 <!-- d10e: ignore[wrong-alias] principal -->
 (this very glossary) regardless of which user glossary is in scope. The
-intended audience for `--explain` is an LLM agent that needs to understand
-Disambiguate's vocabulary before generating glossary content of its own.
+intended audience for `--explain` is an [LLM agent](llm-agent.md) that
+needs to understand Disambiguate's vocabulary before generating glossary
+content of its own.
 
 Disambiguate has no third-party runtime dependencies. The implementation
 fits inside the Python standard library — `argparse`, `graphlib`,

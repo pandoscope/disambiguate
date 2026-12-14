@@ -12,6 +12,6 @@ Behaviour:
 - The output is a flat list of [terms](term.md), each appearing exactly once,
   ordered so that dependencies come before dependents.
 
-The resolver is the core of the default `disambiguate` invocation. It is
-also the engine behind from-mode: once the slugs have been extracted from
-the source document, resolution proceeds identically.
+The resolver is the core of the default `disambiguate` invocation. It
+also drives from-mode: once the slugs have been extracted from the source
+document, resolution proceeds identically.
