@@ -5,20 +5,15 @@ from __future__ import annotations
 import subprocess
 import sys
 
+import pytest
 
-def test_python_module_requires_generated_terms() -> None:
+
+@pytest.mark.xfail(strict=True, reason="red: #116")
+def test_python_module_lists_bundled_terms_from_a_source_tree() -> None:
     result = subprocess.run(
         [sys.executable, "-m", "disambiguate", "--help"],
         capture_output=True,
+        text=True,
     )
-    assert result.returncode == 1
-    assert b"disambiguate._terms" in result.stderr
-
-
-def test_dunder_main_explain_requires_generated_terms() -> None:
-    result = subprocess.run(
-        [sys.executable, "-m", "disambiguate", "--explain", "term"],
-        capture_output=True,
-    )
-    assert result.returncode == 1
-    assert b"disambiguate._terms" in result.stderr
+    assert result.returncode == 0, result.stderr
+    assert "  * term\n" in result.stdout
