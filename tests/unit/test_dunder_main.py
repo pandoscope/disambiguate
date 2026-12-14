@@ -6,19 +6,21 @@ import subprocess
 import sys
 
 
-def test_python_module_requires_generated_terms() -> None:
+def test_python_module_lists_bundled_terms_from_a_source_tree() -> None:
     result = subprocess.run(
         [sys.executable, "-m", "disambiguate", "--help"],
         capture_output=True,
+        text=True,
     )
-    assert result.returncode == 1
-    assert b"disambiguate._terms" in result.stderr
+    assert result.returncode == 0, result.stderr
+    assert "  * term\n" in result.stdout
 
 
-def test_dunder_main_explain_requires_generated_terms() -> None:
+def test_python_module_explains_a_bundled_term_from_a_source_tree() -> None:
     result = subprocess.run(
         [sys.executable, "-m", "disambiguate", "--explain", "term"],
         capture_output=True,
+        text=True,
     )
-    assert result.returncode == 1
-    assert b"disambiguate._terms" in result.stderr
+    assert result.returncode == 0, result.stderr
+    assert "## Term\n" in result.stdout
