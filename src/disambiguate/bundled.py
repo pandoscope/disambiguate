@@ -28,8 +28,10 @@ def _source_checkout_root() -> Path | None:
     Return the checkout root when the package runs from a source tree.
 
     A source tree is `<root>/src/disambiguate/` beside the build hook
-    `<root>/hatch_build.py`. An installed wheel lives in `site-packages/`
-    and never matches, so it never reads the file system around it.
+    `<root>/hatch_build.py`, with no `disambiguate-*.dist-info/` in `src/`.
+    A wheel always installs or unpacks its `.dist-info/` beside the package,
+    so it never matches, wherever it sits, and never reads the file system
+    around it.
 
     Returns
     -------
@@ -38,6 +40,8 @@ def _source_checkout_root() -> Path | None:
     """
     src_dir = _PACKAGE_DIR.parent
     if src_dir.name != "src":
+        return None
+    if any(src_dir.glob("disambiguate-*.dist-info")):
         return None
     root = src_dir.parent
     if not (root / "hatch_build.py").is_file():

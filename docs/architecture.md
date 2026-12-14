@@ -148,7 +148,8 @@ artifact assumes generated bundle data is present and fails without it.
 A source run — `uv sync` in a checkout, then `uv run disambiguate` —
 imports the package from `src/`, where the generated files never exist.
 [bundled.py](../src/disambiguate/bundled.py) recognizes that layout
-(`src/disambiguate/` beside `hatch_build.py`) and reads the checkout's
+(`src/disambiguate/` beside `hatch_build.py`, with no wheel's
+`disambiguate-*.dist-info/` in `src/`) and reads the checkout's
 `docs/glossary/` in their place, so a source run bundles what a wheel built
 from the same commit bundles. Hatchling's editable install does stage the
 generated files, but into `site-packages/disambiguate/`, which the `src/`

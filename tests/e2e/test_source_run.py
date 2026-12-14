@@ -176,3 +176,30 @@ def test_source_run_without_docs_glossary_fails_loudly(tmp_path: Path) -> None:
 
     assert result.returncode == 1, result.stdout
     assert f"{tmp_path / 'docs' / 'glossary'}" in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("generated", "args", "error"),
+    [
+        ("_terms.py", ["--help"], "No module named 'disambiguate._terms'"),
+        ("_glossary", ["--explain", "term"], "Bundled glossary directory not found"),
+    ],
+)
+def test_wheel_unpacked_into_a_checkout_src_fails_loudly(
+    wheel_package: Path, tmp_path: Path, generated: str, args: list[str], error: str
+) -> None:
+    """A wheel unpacked into a checkout's `src/` never reads its `docs/glossary/`."""
+    (tmp_path / "hatch_build.py").write_text("")
+    (tmp_path / "docs" / "glossary").mkdir(parents=True)
+    (tmp_path / "docs" / "glossary" / "term.md").write_text("## Term\n")
+    shutil.copytree(wheel_package.parent, tmp_path / "src")
+    missing = tmp_path / "src" / "disambiguate" / generated
+    if missing.is_dir():
+        shutil.rmtree(missing)
+    else:
+        missing.unlink()
+
+    result = _run_package(tmp_path / "src", args)
+
+    assert result.returncode == 1, result.stdout
+    assert error in result.stderr
