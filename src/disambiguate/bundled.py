@@ -99,16 +99,26 @@ def load_bundled_glossary() -> Glossary:
 
     Returns
     -------
-    Glossary loaded from generated `disambiguate/_glossary/` package data.
+    Glossary loaded from generated `disambiguate/_glossary/` package data;
+    in a source run without it, from the checkout's `docs/glossary/`.
 
     Raises
     ------
-    FileNotFoundError: generated package data is missing or cannot be read.
+    FileNotFoundError: generated package data is missing outside a source run,
+        or cannot be read.
     DuplicateSlugError: generated glossary contains duplicate slugs.
 
     """
     glossary_resource = resources.files("disambiguate") / "_glossary"
     if not glossary_resource.is_dir():
+        # DECISION:FALLBACK — Missing: the generated `_glossary/`, which only
+        # a build writes. In its place, in a source run only, the checkout's
+        # `docs/glossary/`, the directory the build hook copies. The session
+        # is not told: the glossary equals a wheel's, so nothing degrades.
+        # Covered by tests/e2e/test_source_run.py.
+        root = _source_checkout_root()
+        if root is not None:
+            return load_glossary(root / "docs" / "glossary")
         raise FileNotFoundError(
             f"Bundled glossary directory not found: {glossary_resource}"
         )

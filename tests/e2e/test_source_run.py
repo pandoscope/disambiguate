@@ -78,7 +78,6 @@ def test_source_run_judges_the_repository_glossary(mode: str) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-@pytest.mark.xfail(strict=True, reason="red: #116")
 def test_source_run_bundles_what_a_wheel_from_the_same_commit_bundles(
     wheel_package: Path,
 ) -> None:
