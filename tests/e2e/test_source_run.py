@@ -8,6 +8,8 @@ never exist (#116).
 
 from __future__ import annotations
 
+import os
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -37,6 +39,35 @@ def wheel_package(tmp_path_factory: pytest.TempPathFactory) -> Path:
     with zipfile.ZipFile(wheel) as archive:
         archive.extractall(site_packages)
     return site_packages / "disambiguate"
+
+
+def _run_package(
+    package_parent: Path, args: list[str]
+) -> subprocess.CompletedProcess[str]:
+    """
+    Run `python -m disambiguate` on the package under `package_parent` only.
+
+    `-S` keeps this environment's site-packages, and with them the editable
+    install of `src/`, off the path. The run's working directory is this
+    checkout, so a `docs/glossary/` sits right beside it.
+
+    package_parent: directory holding the `disambiguate/` package to run.
+    args: arguments after `-m disambiguate`.
+
+    Returns
+    -------
+    The completed process, its output captured as text.
+
+    """
+    env = {**os.environ, "PYTHONPATH": str(package_parent)}
+    return subprocess.run(  # noqa: S603 - commands are controlled test data.
+        [sys.executable, "-S", "-m", "disambiguate", *args],
+        capture_output=True,
+        check=False,
+        cwd=ROOT,
+        env=env,
+        text=True,
+    )
 
 
 def _source_command() -> Path:
@@ -94,3 +125,43 @@ def test_source_run_bundles_what_a_wheel_from_the_same_commit_bundles(
     assert {slug: term.body for slug, term in source_glossary.terms.items()} == {
         slug: term.body for slug, term in wheel_glossary.terms.items()
     }
+
+
+def test_wheel_without_generated_terms_fails_loudly(
+    wheel_package: Path, tmp_path: Path
+) -> None:
+    """A wheel lacking `_terms.py` fails, never reading the checkout around it."""
+    site_packages = tmp_path / "site-packages"
+    shutil.copytree(wheel_package, site_packages / "disambiguate")
+    (site_packages / "disambiguate" / "_terms.py").unlink()
+
+    result = _run_package(site_packages, ["--help"])
+
+    assert result.returncode == 1, result.stdout
+    assert "No module named 'disambiguate._terms'" in result.stderr
+
+
+def test_wheel_without_generated_glossary_fails_loudly(
+    wheel_package: Path, tmp_path: Path
+) -> None:
+    """A wheel lacking `_glossary/` fails, never reading the checkout around it."""
+    site_packages = tmp_path / "site-packages"
+    shutil.copytree(wheel_package, site_packages / "disambiguate")
+    shutil.rmtree(site_packages / "disambiguate" / "_glossary")
+
+    result = _run_package(site_packages, ["--explain", "term"])
+
+    assert result.returncode == 1, result.stdout
+    assert "Bundled glossary directory not found" in result.stderr
+
+
+def test_src_tree_without_the_build_hook_is_no_source_run(tmp_path: Path) -> None:
+    """A `src/disambiguate/` with no `hatch_build.py` beside it fails as a wheel."""
+    (tmp_path / "docs" / "glossary").mkdir(parents=True)
+    (tmp_path / "docs" / "glossary" / "term.md").write_text("## Term\n")
+    shutil.copytree(ROOT / "src" / "disambiguate", tmp_path / "src" / "disambiguate")
+
+    result = _run_package(tmp_path / "src", ["--help"])
+
+    assert result.returncode == 1, result.stdout
+    assert "No module named 'disambiguate._terms'" in result.stderr
