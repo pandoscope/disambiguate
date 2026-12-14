@@ -36,6 +36,17 @@ if [ ! -f scripts/ci/disambiguate-version ]; then
 fi
 pin="$(tr -d '[:space:]' < scripts/ci/disambiguate-version)"
 
+# "source" in place of a version: the repository builds disambiguate
+# and runs its own checkout, since a release cannot judge or write the
+# findings of a rule it does not know yet (AET#357). The word is
+# mirrored from DISAMBIGUATE_SOURCE_PIN in the template's
+# extensions/agentic.py, which renders the pin file; change both.
+if [ "$pin" = source ]; then
+    disambiguate=(uv run disambiguate)
+else
+    disambiguate=(uvx "disambiguate==$pin")
+fi
+
 roots=""
 if [ -f .copier-answers.agentic.yml ]; then
     roots="$(awk -F': ' '$1 == "agentic_disambiguate_roots" { sub(/^[^:]*: /, ""); gsub(/^['"'"'"]|['"'"'"]$/, ""); print }' \
@@ -43,6 +54,6 @@ if [ -f .copier-answers.agentic.yml ]; then
 fi
 
 # shellcheck disable=SC2086 # roots is a space-separated argument list by contract
-uvx "disambiguate==$pin" --drift --write-baseline $roots
+"${disambiguate[@]}" --drift --write-baseline $roots
 [ -f "$baseline" ] || { echo "drift_baseline: $baseline was not written" >&2; exit 1; }
 echo "drift_baseline: wrote $baseline"

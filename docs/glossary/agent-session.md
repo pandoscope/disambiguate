@@ -6,7 +6,7 @@
      auto-prune marker above lets `disambiguate prune` remove this term
      from a repo that never links it. -->
 
-One agent conversation with a defined working set (attached repos) and
+One [LLM agent](llm-agent.md) conversation with a defined working set (attached repos) and
 lifetime. Sessions are disposable — repos are the memory; anything durable a
 session produces must land in a repo, an issue, or a
 [decision record](decision-record.md) before it ends.

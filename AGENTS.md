@@ -9,7 +9,7 @@ Repo: <https://github.com/pandoscope/disambiguate>
 Ubiquitous language is defined in docs/glossary/. Use
 
 ```bash
-uvx disambiguate==0.4.0 <term>
+uv run disambiguate <term>
 ```
 
 to get a topologically ordered glossary disambiguating all relevant terms
@@ -18,13 +18,13 @@ to understand the given term.
 Before working on a ticket, run:
 
 ```bash
-uvx disambiguate==0.4.0 --from <ticket-file>
+uv run disambiguate --from <ticket-file>
 ```
 
 or for GitHub issues:
 
 ```bash
-gh issue view <number> --json body -q .body | uvx disambiguate==0.4.0 --from -
+gh issue view <number> --json body -q .body | uv run disambiguate --from -
 ```
 
 to resolve all referenced terms at once.
@@ -35,7 +35,7 @@ is drift. The `disambiguate --drift` hook reports it on every commit.
 arrived; a new finding fails, and a fixed one fails until
 
 ```bash
-uvx disambiguate==0.4.0 --drift --write-baseline
+uv run disambiguate --drift --write-baseline
 ```
 
 shrinks the file and the shrink is committed.
@@ -129,7 +129,7 @@ Code-specific skills:
 
 ### Skill Environment Variables
 
-- `DECISION_MEMORY_URL` — FULL git URL of the decision-memory repo the `grilling` skill records decisions to. A full URL rather than an owner/repo slug, so the hosting stays swappable. Recording requires this env var in the agent's execution environment; the recorder and the skill read exactly this name (shared contract — renaming either side breaks recording silently). Never hardcode, commit, or echo the value into artifacts. Unset → grilling still works, skips recording, and says so. Where to set it: local sessions → shell profile / user-level agent settings; remote or cloud sessions → the environment's configuration; CI → a repository secret. `scripts/doctor.sh` warns when it's unset and checks reachability when set.
+- `DECISION_MEMORY_URL` — FULL git URL of the decision-memory repo the `grilling` skill records decisions to. A full URL rather than an owner/repo slug, so the hosting stays swappable. Recording requires this env var in the [LLM agent](docs/glossary/llm-agent.md)'s execution environment; the recorder and the skill read exactly this name (shared contract — renaming either side breaks recording silently). Never hardcode, commit, or echo the value into artifacts. Unset → grilling still works, skips recording, and says so. Where to set it: local sessions → shell profile / user-level agent settings; remote or cloud sessions → the environment's configuration; CI → a repository secret. `scripts/doctor.sh` warns when it's unset and checks reachability when set.
 
   To record, use the recorder in the decision-memory repo — clone it fresh per session and run the copy that arrives with it, which operates on its own checkout:
 
@@ -273,7 +273,7 @@ Use `gh` for all repository interaction. `ghx` and `tea` are disabled — callin
 
 Use `run list` / `run view` for workflow-run detail; use `pr checks` / `pr status` for a PR's check rollup.
 
-The modes below are the kinds of work the user will ask for. **Each runs in its own session — possibly a different model or agent** (Review especially). Follow the named skills at each step.
+The modes below are the kinds of work the user will ask for. **Each runs in its own session — possibly a different [model](docs/glossary/large-language-model.md) or agent** (Review especially). Follow the named skills at each step.
 
 #### Plan
 
@@ -333,7 +333,7 @@ Add packages using the package manager only, never edit requirements/dependencie
 
 ## Failures Become Rules
 
-When something fails that automation or an instruction could have prevented — a lint run nobody made, a tool nobody installed, a convention discovered only in review — the fix is incomplete until the prevention is encoded: a hook, a doctor check, or a rule in the template repo's AGENTS.md/skills (preferred, so every generated repo inherits it); [docs/conventions.md](docs/conventions.md) only when it is genuinely repo-local. File the ticket on the owning repo in the same session the failure surfaced. Fixing only the instance guarantees a repeat.
+A preventable failure counts as unfixed until its prevention is encoded: a hook or CI check; else a doctor check; else a prose rule, in the rules artifact of agentic-engineering-template#123 with an ID and a tier, or in the skill it alone applies to. Until #123 is built, the rule waits as a ticket on #123. Before filing on the owning repo, search the org's open tickets for the same defect; add to an existing ticket when there is one.
 
 ## Project Conventions
 
