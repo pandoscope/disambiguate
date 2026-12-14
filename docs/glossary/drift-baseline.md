@@ -10,6 +10,8 @@ non-fatal; findings absent from it fail the run.
 repo root). Entries are keyed by file, [rule-code](rule-code.md), and
 [term](term.md) — never by line number — so they survive unrelated edits
 to the same file.
+A `bare-term` entry names the term's own file,
+so renaming the term makes its entry stale.
 
 A normal `--drift` run never writes the file. An entry whose finding no
 longer occurs is instead reported as a fatal `stale-baseline` finding

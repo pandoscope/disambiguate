@@ -140,4 +140,17 @@ report.exclude_lines = [
 # The stamped record-contract term mentions this repo's own `slug` term
 # without linking it; the file is template-owned (never edited here),
 # so the finding is scoped away instead (agentic-engineering-template#198).
-drift-ignore-paths = { "docs/glossary/record-contract.md" = [ "unlinked-term" ] }
+# DECISION:SCOPE — the vendored one-word terms `org`, `pando` and
+# `principal` are exceptions the principal ruled on (#105): their
+# `ignore-file[bare-term]` hints and reasons belong in the template that
+# stamps them, so until it ships them the rule is scoped away here rather
+# than grandfathered in the drift-baseline.
+drift-ignore-paths = { "docs/glossary/record-contract.md" = [
+  "unlinked-term",
+], "docs/glossary/org.md" = [
+  "bare-term",
+], "docs/glossary/pando.md" = [
+  "bare-term",
+], "docs/glossary/principal.md" = [
+  "bare-term",
+] }
