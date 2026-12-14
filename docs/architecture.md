@@ -142,9 +142,17 @@ staged package data. The source tree is not mutated by builds; the source of
 truth is `docs/glossary/`.
 
 `--explain` reads the bundle via `importlib.resources`, which means it
-works whether the package is unzipped on disk, in a wheel, or in an
-editable install. The packaged CLI assumes generated bundle data is present;
-source-checkout debugging uses the root-level `dev_cli.py`, which reads
+works whether the package is unzipped on disk or in a wheel. A built
+artifact assumes generated bundle data is present and fails without it.
+
+A source run — `uv sync` in a checkout, then `uv run disambiguate` —
+imports the package from `src/`, where the generated files never exist.
+[bundled.py](../src/disambiguate/bundled.py) recognizes that layout
+(`src/disambiguate/` beside `hatch_build.py`) and reads the checkout's
+`docs/glossary/` in their place, so a source run bundles what a wheel built
+from the same commit bundles. Hatchling's editable install does stage the
+generated files, but into `site-packages/disambiguate/`, which the `src/`
+package on the path shadows. The root-level `dev_cli.py` also reads
 `docs/glossary/` dynamically and is excluded from distributions.
 
 ## Lint reachability model
