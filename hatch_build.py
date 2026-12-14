@@ -46,6 +46,9 @@ class GlossaryBuildHook(BuildHookInterface):  # type: ignore[type-arg]
             shutil.copy2(md, target_glossary / md.name)
             slugs.append(md.stem)
 
+        # Mirrored pair: `disambiguate.bundled._source_term_slugs` derives the
+        # same list for a source run; this hook is the authoritative side,
+        # change both together.
         slugs.sort()
         terms_literal = ",\n".join(f"    {slug!r}" for slug in slugs)
         terms_file.write_text(

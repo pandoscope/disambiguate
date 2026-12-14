@@ -39,7 +39,6 @@ def _source_command() -> Path:
     return command
 
 
-@pytest.mark.xfail(strict=True, reason="red: #116")
 @pytest.mark.parametrize("mode", ["--lint", "--drift"])
 def test_source_run_judges_the_repository_glossary(mode: str) -> None:
     """`uv run disambiguate --lint|--drift` judges this checkout's glossary."""
