@@ -14,6 +14,7 @@ import pytest
 from disambiguate import bundled
 from disambiguate.cli import main
 from disambiguate.glossary import load_glossary
+from disambiguate.suppressions import file_hint_suppresses, parse_file_hints
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -529,6 +530,29 @@ def test_dogfood_drift_passes_against_project() -> None:
     """The repository's own prose and glossary pass every drift-check."""
     code, _, stderr = _run(["--drift"], PROJECT_ROOT)
     assert code == 0, f"dogfood drift failed: {stderr}"
+
+
+# The proper names in this repository's own glossary. The principal ruled
+# on 2026-12-14 that a proper name stays a single word (#107). The vendored
+# `org`, `pando` and `principal` are left to the template that stamps them.
+OWN_PROPER_NAMES = ("disambiguate",)
+
+
+@pytest.mark.parametrize("slug", OWN_PROPER_NAMES)
+def test_dogfood_proper_name_keeps_bare_term_on_a_hint_with_a_reason(
+    slug: str,
+) -> None:
+    """A proper name's exception lasts on its hint, not in the baseline."""
+    text = (PROJECT_ROOT / "docs" / "glossary" / f"{slug}.md").read_text(
+        encoding="utf-8"
+    )
+    hints = [h for h in parse_file_hints(text) if h.rule_code == "bare-term"]
+    assert len(hints) == 1, f"{slug}.md carries no ignore-file[bare-term] hint"
+    assert file_hint_suppresses(hints[0], "bare-term")
+    assert hints[0].reason is not None
+    assert "proper name" in hints[0].reason
+    baseline = (PROJECT_ROOT / ".drift-baseline.json").read_text(encoding="utf-8")
+    assert f"docs/glossary/{slug}.md:bare-term:{slug}" not in baseline
 
 
 def test_baselined_bare_term_passes_and_its_rename_is_stale(tmp_path: Path) -> None:

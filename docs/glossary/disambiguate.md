@@ -1,5 +1,7 @@
 ## Disambiguate
 
+<!-- d10e: ignore-file[bare-term] a proper name: the name of this tool, not a word of ordinary prose -->
+
 The CLI tool this glossary describes. Capitalized "Disambiguate" when
 referring to the tool as a proper noun; lowercase only as the command-line
 invocation `uvx disambiguate`.
