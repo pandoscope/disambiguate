@@ -167,7 +167,6 @@ def test_src_tree_without_the_build_hook_is_no_source_run(tmp_path: Path) -> Non
     assert "No module named 'disambiguate._terms'" in result.stderr
 
 
-@pytest.mark.xfail(strict=True, reason="red: #116")
 def test_source_run_without_docs_glossary_fails_loudly(tmp_path: Path) -> None:
     """A source tree with no `docs/glossary/` names the missing directory."""
     (tmp_path / "hatch_build.py").write_text("")

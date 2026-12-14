@@ -58,8 +58,16 @@ def _source_term_slugs(root: Path) -> tuple[str, ...]:
     -------
     Alphabetically ordered stems of the top-level `*.md` files.
 
+    Raises
+    ------
+    FileNotFoundError: the checkout has no `docs/glossary/` directory.
+
     """
     glossary_dir = root / "docs" / "glossary"
+    if not glossary_dir.is_dir():
+        raise FileNotFoundError(
+            f"Source run without its bundled glossary source: {glossary_dir}"
+        )
     return tuple(sorted(md.stem for md in glossary_dir.glob("*.md")))
 
 
@@ -75,6 +83,7 @@ def bundled_term_slugs() -> tuple[str, ...]:
     Raises
     ------
     ModuleNotFoundError: generated `_terms.py` is missing outside a source run.
+    FileNotFoundError: a source run's checkout has no `docs/glossary/`.
 
     """
     # DECISION:FALLBACK — Missing: the generated `_terms.py`, which only a
