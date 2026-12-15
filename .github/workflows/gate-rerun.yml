@@ -30,6 +30,10 @@ permissions:
   # the checkout below dies on "Repository not found" (#253).
   contents: read
   actions: write
+  # The re-run leaves out the gate runs of a closed pull request
+  # (#389), found by the pull requests on a run's head. Without this
+  # read the lookup is refused and the guard does nothing (#397).
+  pull-requests: read
 
 concurrency:
   group: gate-rerun-${{ github.event.pull_request.number }}
