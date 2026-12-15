@@ -11,7 +11,7 @@
 # It never fabricates green — a rerun re-executes the gate's own jobs,
 # which judge live data, so a still-unmet condition reruns red and
 # keeps blocking. It is deliberately NOT part of ci-ok.yml: a rerun
-# queued into the `ci-ok-<pr>` concurrency group would cancel the
+# queued into the PR's `ci-ok-N` concurrency group would cancel the
 # in-flight fresh run via cancel-in-progress, so this rides its own
 # group. No `synchronize` trigger, so the aggregate never awaits it.
 name: Gate rerun
