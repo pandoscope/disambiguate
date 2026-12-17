@@ -3,72 +3,84 @@
   "skills": {
     "caveman": {
       "source": "pandoscope/skills",
+      "ref": "d05ad371006626969fe09d40b50204778c9cb228",
       "sourceType": "github",
       "skillPath": "derived/caveman/SKILL.md",
       "computedHash": "2d73c6735d05c88bbf8042c1528642de6cba612819d8fdab0cd7c116a67031b7"
     },
     "documenting-decisions": {
       "source": "pandoscope/skills",
+      "ref": "d05ad371006626969fe09d40b50204778c9cb228",
       "sourceType": "github",
       "skillPath": "original/documenting-decisions/SKILL.md",
       "computedHash": "b71f6fc8250903091477b16e0ca976b20d4d65fd7d12acd7d5025b9d4bddfe08"
     },
     "domain-modeling": {
       "source": "pandoscope/skills",
+      "ref": "d05ad371006626969fe09d40b50204778c9cb228",
       "sourceType": "github",
       "skillPath": "derived/domain-modeling/SKILL.md",
       "computedHash": "13a1053e36f7aed101624ed3f5bf6c64d07265db5470e61460cb9721a556dc36"
     },
     "grill-me": {
       "source": "mattpocock/skills",
+      "ref": "61703f8f71d668e40369940cc95e0d758d02e67b",
       "sourceType": "github",
       "skillPath": "skills/productivity/grill-me/SKILL.md",
       "computedHash": "9cdbb4b8f7a3aeaef82e6230c9e823500d4a8a1214c726cf342cf9829d34fc7d"
     },
     "grill-with-docs": {
       "source": "mattpocock/skills",
+      "ref": "61703f8f71d668e40369940cc95e0d758d02e67b",
       "sourceType": "github",
       "skillPath": "skills/engineering/grill-with-docs/SKILL.md",
       "computedHash": "35e62aa423aaeab6a414bcac273f56dfb17802ef2334b41b6a3b00f28196c8cf"
     },
     "grilling": {
       "source": "pandoscope/skills",
+      "ref": "d05ad371006626969fe09d40b50204778c9cb228",
       "sourceType": "github",
       "skillPath": "derived/grilling/SKILL.md",
-      "computedHash": "85a5d2a2af753f903118ec1490cb0b212b079858b8cdff34699b7c9663861ace"
+      "computedHash": "fadb13cb63c661ccb6571646e428f2409d5d40c600748c66477de247fe37f9fe"
     },
     "requesting-code-review": {
       "source": "obra/superpowers",
+      "ref": "522986dabe61efd8bee711a6ffe30df679cf6195",
       "sourceType": "github",
       "skillPath": "skills/requesting-code-review/SKILL.md",
-      "computedHash": "b095ac8c980339436b41de9989328f3f288f2e2a70452df28452bbeb6531d604"
+      "computedHash": "acfbd9ddcef34bbf414cba4091f7595688dd0da4ba814a39774d6a6a0e8f870e"
     },
     "tdd": {
       "source": "pandoscope/skills",
+      "ref": "d05ad371006626969fe09d40b50204778c9cb228",
       "sourceType": "github",
       "skillPath": "derived/tdd/SKILL.md",
       "computedHash": "d77f0ecda1ec673c16f342a2e16b6ac3388d1004908e4352b4f57cffe701aa97"
     },
     "to-spec": {
       "source": "pandoscope/skills",
+      "ref": "d05ad371006626969fe09d40b50204778c9cb228",
       "sourceType": "github",
       "skillPath": "derived/to-spec/SKILL.md",
       "computedHash": "766f9d1d8cf9d5e9093795e1d5902fcd64d2672381108ce2dca3d4f07107aeb3"
     },
     "to-tickets": {
       "source": "pandoscope/skills",
+      "ref": "d05ad371006626969fe09d40b50204778c9cb228",
       "sourceType": "github",
       "skillPath": "derived/to-tickets/SKILL.md",
       "computedHash": "cd3a0894b30502a37e691ec02d780eaab5cd5f6d5e6fe7cc22fba384b29e52a3"
     },
     "writing-adrs": {
       "source": "pandoscope/skills",
+      "ref": "d05ad371006626969fe09d40b50204778c9cb228",
       "sourceType": "github",
       "skillPath": "original/writing-adrs/SKILL.md",
       "computedHash": "5eb0d86edb66a6999eb448d3c178aa03a162d55e02708ac886eabf249eb0955e"
     },
     "writing-prose": {
       "source": "pandoscope/skills",
+      "ref": "d05ad371006626969fe09d40b50204778c9cb228",
       "sourceType": "github",
       "skillPath": "original/writing-prose/SKILL.md",
       "computedHash": "f106b35d2d3a4d64151bbb36abac9f7d623df867e80e65e174035512a2cf3433"

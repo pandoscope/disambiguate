@@ -21,6 +21,8 @@ jobs:
     name: "dispatch sessions-marker-changed to meta"
     runs-on: ubuntu-latest
     steps:
+      # The token asks for one permission (#420):
+      #   contents: write  a repository_dispatch event on meta
       - name: Mint release-bot installation token
         id: app-token
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
@@ -28,6 +30,7 @@ jobs:
           app-id: ${{ vars.RELEASE_BOT_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          permission-contents: write
 
       - name: Tell meta the marker changed
         env:

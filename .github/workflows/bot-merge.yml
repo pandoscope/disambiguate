@@ -14,6 +14,15 @@
 # gate rejects stays open. The job never merges a draft. On a public
 # repo, or with BOT_MERGE_ENABLED unset, the job says so in one line
 # and does nothing. session-memory does not render it.
+#
+# After the merge the job closes the tickets that the PR's body names
+# with CLOSES or FIXES (agentic-engineering-template#386). GitHub
+# should close them on the merge, but left them open on merges by the
+# bot, for a cause no run can read. The job therefore closes each
+# ticket still open itself, with one comment. A refused close names the
+# ticket and the issues: write it lacks, and fails the job; the merge
+# stands. The token is minted for this repository only, so a ticket of
+# another repository stays open, with one warning line in the log.
 name: Merge bot
 
 on:
@@ -42,12 +51,26 @@ jobs:
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
+      # The token asks for exactly what the job needs, so an
+      # installation that lacks one fails the minting, and GitHub names
+      # the permission (agentic-engineering-template#386):
+      #   contents: write       the merge, and the workflow files at the head
+      #   pull-requests: write  the merge, and the head's pull request
+      #   actions: read         the runs and jobs at the head (#280)
+      #   issues: write         reading, closing and commenting on the
+      #                         tickets that the PR closes
+      # No `owner` or `repositories` input: the token stays minted for
+      # this repository, whose tickets alone the bot closes.
       - name: Mint release-bot installation token
         id: app-token
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
         with:
           app-id: ${{ vars.RELEASE_BOT_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-actions: read
+          permission-issues: write
 
       - name: Merge the PR at this head once every PR workflow is green
         env:
@@ -55,4 +78,5 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
           REPO_PRIVATE: ${{ github.event.repository.private }}
           BOT_MERGE_ENABLED: ${{ vars.BOT_MERGE_ENABLED }}
+          REFERENCE_KEYWORDS: .github/reference-keywords.json
         run: python3 scripts/ci/check_gate.py merge

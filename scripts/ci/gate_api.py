@@ -70,7 +70,7 @@ def graphql(query, variables, token):
 
 
 def post(path, token):
-    """POST one empty-bodied API path — the file's one write door.
+    """POST one empty-bodied API path — the gate's write door.
 
     Exists solely for `rerun-failed-jobs` (#190): superseding a stale
     red check run takes a write, where everything the gate JUDGES stays
@@ -91,18 +91,17 @@ def post(path, token):
         return response.status
 
 
-def put_json(path, body, token):
-    """PUT one JSON body — the merge bot's write door (#260).
+def send_json(method, path, body, token):
+    """Send one JSON body with `method`; returns the HTTP status.
 
-    Only `PUT /pulls/{n}/merge` goes through this door. The bot reaches
-    it only after the aggregate judged the head green. Everything that
-    the gate JUDGES comes through the read doors above. The scheme guard
-    is the same. Returns the HTTP status.
+    The shared body of the three JSON write doors below, under the same
+    scheme guard as the read doors. An HTTP error propagates as
+    `urllib.error.HTTPError`, so each caller names what was refused.
     """
     req = urllib.request.Request(  # noqa: S310 — api_url rejects every other scheme
         api_url(path),
         data=json.dumps(body).encode(),
-        method="PUT",
+        method=method,
         headers={
             "Authorization": f"Bearer {token}",
             "Accept": "application/vnd.github+json",
@@ -112,6 +111,36 @@ def put_json(path, body, token):
     )
     with urllib.request.urlopen(req) as response:  # noqa: S310 — checked above
         return response.status
+
+
+def put_json(path, body, token):
+    """PUT one JSON body — the merge bot's write door (#260).
+
+    Only `PUT /pulls/{n}/merge` goes through this door. The bot reaches
+    it only after the aggregate judged the head green. Everything that
+    the gate JUDGES comes through the read doors above. Returns the
+    HTTP status.
+    """
+    return send_json("PUT", path, body, token)
+
+
+def patch_json(path, body, token):
+    """PATCH one JSON body — the merge bot's close of a ticket (#386).
+
+    Only `PATCH /issues/{n}` goes through this door, after a merge, for
+    a ticket that the merged PR closes and that is still open. Returns
+    the HTTP status.
+    """
+    return send_json("PATCH", path, body, token)
+
+
+def post_json(path, body, token):
+    """POST one JSON body — the comment on a ticket the bot closed (#386).
+
+    Only `POST /issues/{n}/comments` goes through this door. Returns the
+    HTTP status.
+    """
+    return send_json("POST", path, body, token)
 
 
 def paginate(path, token, key=None):
