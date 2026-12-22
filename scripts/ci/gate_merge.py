@@ -18,7 +18,12 @@ import os
 import time
 import urllib.error
 
-from gate_aggregate import aggregate_verdict, expects_pr_run
+from gate_aggregate import (
+    aggregate_verdict,
+    expects_pr_run,
+    load_advisory,
+    report_skipped,
+)
 from gate_api import fetch, paginate, patch_json, post_json, put_json
 from gate_ticket import closing_refs, reference_config
 
@@ -70,8 +75,8 @@ def merge_candidates(pulls, head_sha):
     )
 
 
-def expected_workflows(repo, sha, token):
-    """The PR workflows of the head under judgement, read from the head.
+def head_workflows(repo, sha, token):
+    """{path: YAML text} of every workflow at the head under judgement.
 
     A workflow_run fires on the default branch and checks that branch
     out, so the files on disk are not the head's. From those files the
@@ -79,15 +84,13 @@ def expected_workflows(repo, sha, token):
     await one that the head added. The contents API at the head SHA
     serves the head itself.
     """
-    expected = []
+    workflows = {}
     for entry in fetch(f"/repos/{repo}/contents/{WORKFLOWS}?ref={sha}", token):
         if not entry["name"].endswith((".yml", ".yaml")):
             continue
         blob = fetch(f"/repos/{repo}/contents/{entry['path']}?ref={sha}", token)
-        text = base64.b64decode(blob["content"]).decode("utf-8")
-        if expects_pr_run(text):
-            expected.append(entry["path"])
-    return sorted(expected)
+        workflows[entry["path"]] = base64.b64decode(blob["content"]).decode("utf-8")
+    return workflows
 
 
 def open_tickets(issues):
@@ -266,6 +269,7 @@ def run_merge():
     # It is read before any merge: without the keyword file the bot
     # cannot tell which tickets a merge closes (#386).
     config = reference_config()
+    advisory_source = os.environ["ADVISORY_JOBS"]
     deadline = time.monotonic() + int(os.environ.get("BOT_MERGE_TIMEOUT", "1500"))
 
     pulls = fetch(f"/repos/{repo}/commits/{sha}/pulls", token)
@@ -274,7 +278,12 @@ def run_merge():
         print(f"Not merging: no open non-draft PR has head {sha[:7]}.")
         return 0
 
-    expected = expected_workflows(repo, sha, token)
+    workflows = head_workflows(repo, sha, token)
+    expected = sorted(path for path, text in workflows.items() if expects_pr_run(text))
+    # DECISION: the advisory list comes from the checkout, the default
+    # branch, while the workflows come from the head. A pull request
+    # cannot make its own red job advisory and walk past the bot.
+    advisory = load_advisory(advisory_source, workflows)
 
     def jobs_of(run_id):
         return paginate(f"/repos/{repo}/actions/runs/{run_id}/jobs", token, "jobs")
@@ -291,7 +300,9 @@ def run_merge():
             runs = {}
             for run in sorted(listed, key=lambda r: r["id"]):
                 runs[run["path"]] = run
-            pending, failures = aggregate_verdict(expected, runs, jobs_of)
+            pending, failures, skipped = aggregate_verdict(
+                expected, runs, jobs_of, advisory
+            )
         except urllib.error.HTTPError as error:
             # Reading runs and jobs needs actions: read on the app token.
             # Without it GitHub answers 403; name the permission (#280).
@@ -304,12 +315,15 @@ def run_merge():
             )
             return 1
         if failures:
+            report_skipped(skipped)
             for failure in failures:
                 print(f"Not merging: {failure}")
             return 0
         if not pending:
+            report_skipped(skipped)
             break
         if time.monotonic() > deadline:
+            report_skipped(skipped)
             print("::warning::PR workflows still pending at the bot-merge timeout.")
             return 0
         print("waiting:", "; ".join(pending))

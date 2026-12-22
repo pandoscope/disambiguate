@@ -4,8 +4,10 @@
 # forever: it discovers every pull_request-triggered workflow on this
 # head SHA at runtime and fails unless every one of their jobs
 # succeeded — adding or renaming a job changes nothing here, which is
-# the point. The ticket and review-answers gates ride the same vehicle
-# so the required-context list never grows.
+# the point. The one exception is the repository's advisory jobs
+# (#415): .github/advisory-jobs.json names them, and the gate skips
+# them whatever they conclude. The ticket and review-answers gates
+# ride the same vehicle so the required-context list never grows.
 #
 # Label, body and review events re-run only THIS workflow — the gate
 # re-judges without re-running the test matrix.
@@ -138,4 +140,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # The repository's advisory jobs (#415): run, shown, not awaited.
+          ADVISORY_JOBS: .github/advisory-jobs.json
         run: python3 scripts/ci/check_gate.py aggregate
