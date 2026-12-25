@@ -224,6 +224,22 @@ def test_no_git_repository_error_names_the_roots_overrides(
     )
 
 
+@pytest.mark.xfail(strict=True)
+@pytest.mark.parametrize("argv", ROOTED_COMMANDS)
+def test_missing_default_readme_error_names_the_roots_overrides(
+    argv: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _glossary_without_roots(tmp_path, monkeypatch)
+    (tmp_path / ".git").mkdir()
+    code, stdout, stderr = _run(argv, tmp_path)
+    assert code == 1
+    assert stdout == ""
+    assert stderr == (
+        "ERROR: Default root README.md not found at "
+        f"{tmp_path.resolve() / 'README.md'}. {ROOTS_REMEDY}\n"
+    )
+
+
 def test_explain_no_args_prints_preamble_and_full_glossary(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
