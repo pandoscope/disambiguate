@@ -47,3 +47,34 @@ def test_an_underscore_with_a_letter_on_one_side_is_a_boundary(text: str) -> Non
 
 def test_an_underscore_next_to_punctuation_is_a_boundary() -> None:
     assert [m.matched for m in find_mentions("foo_.env", [".env"])] == [".env"]
+
+
+@pytest.mark.xfail(strict=True)
+@pytest.mark.parametrize(
+    "text",
+    [
+        "snake_review",
+        "review_count",
+        "PASS_WITHOUT_PRINCIPAL_REVIEW",
+        "review_2",
+        "2_review",
+        "café_review",
+    ],
+)
+def test_an_underscore_between_letters_or_digits_joins_one_word(text: str) -> None:
+    assert find_mentions(text, ["review"]) == []
+
+
+@pytest.mark.xfail(strict=True)
+def test_drift_passes_on_a_term_inside_an_underscore_identifier(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code = _drift_review_project(
+        tmp_path,
+        monkeypatch,
+        "# Demo\n\nThe gate returns PASS_WITHOUT_PRINCIPAL_REVIEW.\n",
+    )
+    assert code == 0
+    assert capsys.readouterr().err == ""
