@@ -221,8 +221,8 @@ def _run_prune(argv: list[str]) -> int:
     # A link from any file in the repository keeps a term (disambiguate#84).
     # Only `prune` counts such links; `--lint` still measures reachability
     # from the roots. Without a `.git/` ancestor, the scan root is the
-    # working directory: the scan needs no git, so a vault or an unpacked
-    # copy still prunes.
+    # working directory: the scan needs no git. The default root does, so
+    # a vault or an unpacked copy prunes once roots are given.
     try:
         scan_root = find_repo_root(Path.cwd())
     except RepoRootNotFoundError:

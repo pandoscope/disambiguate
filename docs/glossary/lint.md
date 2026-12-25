@@ -19,6 +19,7 @@ Checks:
 - **Reachability orphans**: terms that no configured root document can reach
   by following markdown links. Roots default to the repository's
   `README.md`; override with `--roots` or `DISAMBIGUATE_ROOTS`.
+  Outside a git repository no default exists, so the roots must be given.
 
 Reachability uses a visited-set walk over both glossary terms and external
 markdown documents. Cycles in external documents are tolerated — the walk
