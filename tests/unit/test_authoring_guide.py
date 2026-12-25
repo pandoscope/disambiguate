@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from disambiguate.drift import DriftFinding, run_drift_checks
 from disambiguate.glossary import load_glossary
 from disambiguate.lint import lint_glossary
@@ -157,3 +159,13 @@ def test_guide_says_that_text_after_the_term_name_disables_a_hint(
     assert [finding.rule_code for finding in _drift_of(tmp_path, disabled)] == [
         "unlinked-term"
     ]
+
+
+@pytest.mark.xfail(strict=True)
+def test_ignore_hint_entry_allows_no_hint_for_a_cycle() -> None:
+    """A hint never justifies a cycle; the sentence leaves the basic entry."""
+    entry = _prose((ROOT / "docs/glossary/ignore-hint.md").read_text(encoding="utf-8"))
+
+    assert "survives" not in entry
+    assert "A cycle never justifies an ignore-hint" in entry
+    assert "does not mention a term that is built on it, linked or not" in entry
