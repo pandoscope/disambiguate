@@ -17,6 +17,13 @@ The hint keyword `d10e` is a numeronym of `disambiguate`, which is
 accepted as a long-form alias. Precedence is config, then file, then
 inline — the coarsest matching suppression wins.
 
+A file-level hint may state its reason after the brackets:
+`<!-- d10e: ignore-file[bare-term] a proper name, not a word of ordinary prose -->`.
+For `bare-term` the reason is required:
+a `bare-term` hint without one, and every inline `bare-term` hint,
+leaves the finding standing, and its message says the reason is missing.
+Hints for the other rule-codes work with or without a reason.
+
 A suppression that matches no finding is itself reported as a fatal
 `stale-suppression` finding, keeping the ignore-set honest. Stale
 detection is shadowing-aware: an inline hint that matches nothing but sits
