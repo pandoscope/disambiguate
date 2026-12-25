@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .glossary import Glossary, Term
 from .lint import walk_reachable
-from .mentions import find_mentions
+from .mentions import Mention, find_mentions
 from .parser import (
     COMMON_NOUN,
     PROPER_NOUN,
@@ -104,6 +104,37 @@ def _check_unlinked_terms(
     return findings
 
 
+def _name_spans(text: str, name: str) -> list[tuple[int, int]]:
+    """
+    Return the (start, end) span of each mention of the term name `name`.
+
+    text: full markdown source of a document.
+    name: canonical name of a term.
+
+    Returns
+    -------
+    Spans in document order; empty list when the name is not mentioned.
+
+    """
+    return [
+        (mention.offset, mention.offset + len(mention.matched))
+        for mention in find_mentions(text, [name])
+    ]
+
+
+def _lies_inside(mention: Mention, spans: list[tuple[int, int]]) -> bool:
+    """
+    Return True when the whole of `mention` lies inside one of `spans`.
+
+    A mention that only overlaps a span, or reaches past its end, does not.
+    """
+    end = mention.offset + len(mention.matched)
+    return any(
+        span_start <= mention.offset and end <= span_end
+        for span_start, span_end in spans
+    )
+
+
 def _check_wrong_aliases(
     glossary: Glossary, corpus: dict[Path, str]
 ) -> list[DriftFinding]:
@@ -125,11 +156,16 @@ def _check_wrong_aliases(
             avoided = extract_avoided_terms(term.body)
             if not avoided:
                 continue
-            mentions = find_mentions(text, avoided)
+            canonical = term.canonical_name or slug
+            name_spans = _name_spans(text, canonical)
+            mentions = [
+                mention
+                for mention in find_mentions(text, avoided)
+                if not _lies_inside(mention, name_spans)
+            ]
             if not mentions:
                 continue
             first = mentions[0]
-            canonical = term.canonical_name or slug
             findings.append(
                 DriftFinding(
                     rule_code="wrong-alias",

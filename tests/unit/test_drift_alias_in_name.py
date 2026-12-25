@@ -39,7 +39,6 @@ _TRANSCRIPT_SOURCE = {
 _LINKED = "# Doc\n\nSee the [transcript source](glossary/transcript-source.md)."
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     "sentence",
     [
@@ -55,7 +54,6 @@ def test_an_avoided_word_inside_the_terms_own_name_is_no_wrong_alias(
     assert _wrong_aliases(tmp_path, _TRANSCRIPT_SOURCE, document) == []
 
 
-@pytest.mark.xfail(strict=True)
 def test_the_avoided_word_alone_is_found_after_a_mention_of_the_name(
     tmp_path: Path,
 ) -> None:
