@@ -126,6 +126,25 @@ def test_guide_states_the_marking_rule() -> None:
     assert "An unmarked word has its everyday meaning" in section
 
 
+def test_guide_says_that_an_entry_bolds_its_own_term_and_never_links_it() -> None:
+    """An entry never links itself, so each mention of its term is bold."""
+    section = _prose(_section("Marking a mention"))
+
+    assert "An entry never links its own term" in section
+    assert "every mention that means the term is bold, the first one too" in section
+
+
+def test_guide_example_entries_mark_their_own_term_as_the_rule_says() -> None:
+    """No example entry links its own term or names it unmarked."""
+    for entry in _examples(_section("Terms that refer to each other")):
+        heading, body = entry.split("\n", 1)
+        slug = heading.removeprefix("## ").lower()
+        without_bold = re.sub(r"\*\*[^*]*\*\*", "", body)
+
+        assert f"]({slug}.md)" not in body
+        assert find_mentions(without_bold, [slug]) == []
+
+
 def test_guide_says_that_no_check_enforces_later_mentions(tmp_path: Path) -> None:
     """The guide names the gap, and the drift-check has it."""
     section = _prose(_section("Marking a mention"))

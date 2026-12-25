@@ -36,7 +36,7 @@ In this example an agent is built on a model, but the entry for the model names 
 ## Model
 
 A network that is trained to predict the next piece of a text.
-An agent puts a model to work.
+An agent puts a **model** to work.
 ```
 
 The corrected entry drops the last sentence:
@@ -70,6 +70,9 @@ These rules hold in every document, a **glossary** entry included:
 1. The first mention that means the **glossary term** is a link.
 2. Every later mention that means it is bold.
 3. An unmarked word has its everyday meaning.
+
+An entry never links its own **term**.
+In that entry, every mention that means the **term** is bold, the first one too.
 
 The [drift-checks](glossary/drift-check.md) enforce these rules only in part:
 `unlinked-term` accepts a plain later mention once the document links the **term**.
