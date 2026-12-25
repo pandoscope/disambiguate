@@ -54,6 +54,38 @@ def test_an_avoided_word_inside_the_terms_own_name_is_no_wrong_alias(
     assert _wrong_aliases(tmp_path, _TRANSCRIPT_SOURCE, document) == []
 
 
+@pytest.mark.parametrize(
+    ("sentence", "found"),
+    [
+        ("", []),
+        ("Stored as `source:id`.", []),
+        ("The source of truth.", ["transcript-source"]),
+    ],
+)
+def test_the_name_leaves_the_other_uses_of_the_avoided_word_as_they_were(
+    tmp_path: Path, sentence: str, found: list[str]
+) -> None:
+    document = f"{_LINKED} {sentence}\n"
+    findings = _wrong_aliases(tmp_path, _TRANSCRIPT_SOURCE, document)
+    assert [f.term for f in findings] == found
+
+
+def test_an_avoided_phrase_that_reaches_past_a_name_is_still_found(
+    tmp_path: Path,
+) -> None:
+    terms = {
+        "term": "## Term\n\nA unit of vocabulary.\n",
+        "slug": "## Slug\n\nAn identifier.\n\n_Avoid_: term id\n",
+    }
+    document = (
+        "# Doc\n\n"
+        "A [term](glossary/term.md) has a [slug](glossary/slug.md).\n"
+        "Look up the term id.\n"
+    )
+    findings = _wrong_aliases(tmp_path, terms, document)
+    assert [(f.term, f.line) for f in findings] == [("slug", 4)]
+
+
 def test_the_avoided_word_alone_is_found_after_a_mention_of_the_name(
     tmp_path: Path,
 ) -> None:
