@@ -167,6 +167,25 @@ jobs:
 
       - uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
         if: steps.dedupe.outputs.skip == 'false'
+        # uv, its cache, its tools and its Pythons go into directories
+        # of the job's own. On a self-hosted runner their defaults are
+        # in HOME or in the runner's tool cache, which repositories
+        # share.
+        env:
+          UV_PYTHON_INSTALL_DIR: ${{ runner.temp }}/uv-python-dir
+          # The action looks for uv in the runner's tool cache and has
+          # no input for another one, and the runner overwrites a
+          # step's RUNNER_TOOL_CACHE. So Node sets it in the action's
+          # own process, before the action runs.
+          NODE_OPTIONS: >-
+            --import "data:text/javascript,process.env.RUNNER_TOOL_CACHE=process.env.RUNNER_TEMP+'/tool-cache'"
+        with:
+          # The default, `auto`, caches on GitHub-hosted runners alone.
+          enable-cache: true
+          cache-local-path: ${{ runner.temp }}/setup-uv-cache
+          tool-dir: ${{ runner.temp }}/uv-tool-dir
+          # Unset, the action puts ~/.local/bin on PATH.
+          tool-bin-dir: ${{ runner.temp }}/uv-tool-bin-dir
 
       - name: Run copier update against the latest template tag
         if: steps.dedupe.outputs.skip == 'false'
@@ -239,24 +258,27 @@ jobs:
           fi
 
           git add -A
-          printf '[]' > /tmp/additions.json
-          printf '[]' > /tmp/deletions.json
+          # In the job's own directory: under a fixed name in the host's
+          # /tmp, another repository's job could overwrite what this one
+          # is about to commit.
+          printf '[]' > "$RUNNER_TEMP/additions.json"
+          printf '[]' > "$RUNNER_TEMP/deletions.json"
           while IFS=$'\t' read -r status path; do
             [ -z "$status" ] && continue
             if [ "$status" = "D" ]; then
-              jq --arg p "$path" '. + [{path: $p}]' /tmp/deletions.json \
-                > /tmp/d.json && mv /tmp/d.json /tmp/deletions.json
+              jq --arg p "$path" '. + [{path: $p}]' "$RUNNER_TEMP/deletions.json" \
+                > "$RUNNER_TEMP/d.json" && mv "$RUNNER_TEMP/d.json" "$RUNNER_TEMP/deletions.json"
             else
               jq --arg p "$path" --arg c "$(base64 -w0 "$path")" \
-                '. + [{path: $p, contents: $c}]' /tmp/additions.json \
-                > /tmp/a.json && mv /tmp/a.json /tmp/additions.json
+                '. + [{path: $p, contents: $c}]' "$RUNNER_TEMP/additions.json" \
+                > "$RUNNER_TEMP/a.json" && mv "$RUNNER_TEMP/a.json" "$RUNNER_TEMP/additions.json"
             fi
           done < <(git -c core.quotePath=false -c diff.renames=false \
             diff --cached --name-status)
 
           jq -n \
-            --slurpfile adds /tmp/additions.json \
-            --slurpfile dels /tmp/deletions.json \
+            --slurpfile adds "$RUNNER_TEMP/additions.json" \
+            --slurpfile dels "$RUNNER_TEMP/deletions.json" \
             --arg repo "$GITHUB_REPOSITORY" \
             --arg branch "$branch" \
             --arg head "$head" \
@@ -267,8 +289,8 @@ jobs:
                 expectedHeadOid: $head,
                 message: {headline: $headline},
                 fileChanges: {additions: $adds[0], deletions: $dels[0]}}}}' \
-            > /tmp/graphql.json
-          gh api graphql --input /tmp/graphql.json \
+            > "$RUNNER_TEMP/graphql.json"
+          gh api graphql --input "$RUNNER_TEMP/graphql.json" \
             --jq '.data.createCommitOnBranch.commit.oid'
 
           # Changelog excerpt from the template's GitHub Release for the new
@@ -299,7 +321,7 @@ jobs:
             echo "## Template changelog ($NEW_REF)"
             echo
             echo "$changelog"
-          } > /tmp/pr-release.md
+          } > "$RUNNER_TEMP/pr-release.md"
 
           # Compose the body. A joined PR keeps its own text — a
           # hand-opened update PR carries the canonical ticket
@@ -308,12 +330,12 @@ jobs:
           # wrote before is replaced.
           if [ -n "$EXISTING_PR" ]; then
             gh pr view "$EXISTING_PR" --json body --jq .body \
-              > /tmp/pr-existing.md || : > /tmp/pr-existing.md
+              > "$RUNNER_TEMP/pr-existing.md" || : > "$RUNNER_TEMP/pr-existing.md"
             bash scripts/ci/template-update-body.sh \
-              /tmp/pr-release.md /tmp/pr-existing.md > /tmp/pr-body.md
+              "$RUNNER_TEMP/pr-release.md" "$RUNNER_TEMP/pr-existing.md" > "$RUNNER_TEMP/pr-body.md"
           else
             bash scripts/ci/template-update-body.sh \
-              /tmp/pr-release.md > /tmp/pr-body.md
+              "$RUNNER_TEMP/pr-release.md" > "$RUNNER_TEMP/pr-body.md"
           fi
 
           # The ticket gate's designed escape (#137): a bot-authored PR
@@ -333,12 +355,12 @@ jobs:
           if [ -n "$EXISTING_PR" ]; then
             gh pr edit "$EXISTING_PR" \
               --title "chore: update agentic template to $NEW_REF" \
-              --body-file /tmp/pr-body.md \
+              --body-file "$RUNNER_TEMP/pr-body.md" \
               --add-label automated
           else
             gh pr create \
               --title "chore: update agentic template to $NEW_REF" \
-              --body-file /tmp/pr-body.md \
+              --body-file "$RUNNER_TEMP/pr-body.md" \
               --head "$branch" \
               --label automated
           fi
