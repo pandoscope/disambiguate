@@ -210,7 +210,6 @@ def _glossary_without_roots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     (glossary / "a.md").write_text("## A\n\n", encoding="utf-8")
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize("argv", ROOTED_COMMANDS)
 def test_no_git_repository_error_names_the_roots_overrides(
     argv: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch

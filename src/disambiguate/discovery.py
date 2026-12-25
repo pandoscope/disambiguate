@@ -28,6 +28,8 @@ class RootFileMissingError(Exception):
 
 
 _GLOSSARY_CANDIDATES = ("docs/glossary", "glossary")
+# The way out of either failure to resolve the default root.
+_ROOTS_REMEDY = "Name the roots with `--roots` or `DISAMBIGUATE_ROOTS`."
 
 
 def find_glossary(start: Path) -> Path:
@@ -99,11 +101,15 @@ def resolve_default_root(start: Path) -> list[Path]:
 
     Raises
     ------
-    RepoRootNotFoundError: no `.git/` ancestor exists.
+    RepoRootNotFoundError: no `.git/` ancestor exists. The message names
+        `start` and both overrides of the default root.
     RootFileMissingError: the repo root has no README.md.
 
     """
-    repo_root = find_repo_root(start=start)
+    try:
+        repo_root = find_repo_root(start=start)
+    except RepoRootNotFoundError as e:
+        raise RepoRootNotFoundError(f"{e}. {_ROOTS_REMEDY}") from e
     readme = repo_root / "README.md"
     if not readme.is_file():
         raise RootFileMissingError(f"Default root README.md not found at {readme}")
