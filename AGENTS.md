@@ -101,6 +101,8 @@ Live in `.agents/skills/`. Synced using `npx skills update -p -y` — don't edit
 
 **Loading:** Use platform skill tool if available, else read `.agents/skills/<name>/SKILL.md` directly.
 
+**Writing skills:** the `writing-skills` skill is the authority on writing skills.
+
 Each table is sorted alphabetically by skill — keep it sorted when adding entries.
 
 | Skill                    | Trigger                                                                                            |
@@ -114,6 +116,7 @@ Each table is sorted alphabetically by skill — keep it sorted when adding entr
 | `to-spec`                | Turning the current conversation into a spec/PRD and publishing it to the tracker                  |
 | `writing-adrs`           | Recording an architectural decision as an ADR in `docs/adr/`, or when another skill flags one      |
 | `writing-prose`          | Writing, rewriting or reviewing prose in files, comments, commits, tickets or PR bodies            |
+| `writing-skills`         | Writing or editing a skill, deriving a vendor skill, or reviewing a skill diff                     |
 
 Code-specific skills:
 

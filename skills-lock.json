@@ -84,6 +84,13 @@
       "sourceType": "github",
       "skillPath": "original/writing-prose/SKILL.md",
       "computedHash": "f106b35d2d3a4d64151bbb36abac9f7d623df867e80e65e174035512a2cf3433"
+    },
+    "writing-skills": {
+      "source": "pandoscope/skills",
+      "ref": "d05ad371006626969fe09d40b50204778c9cb228",
+      "sourceType": "github",
+      "skillPath": "derived/writing-skills/SKILL.md",
+      "computedHash": "b5e8dfd86bfbc049f11b54399f207d983d07dacca2e3a3b93139fd5ea7d9f4f7"
     }
   }
 }
