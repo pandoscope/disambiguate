@@ -74,7 +74,10 @@ _AVOID_LINE_RE = re.compile(r"^_Avoid_:\s*(?P<aliases>.+?)\s*$", re.MULTILINE)
 # optional #fragment after the path — the fragment is stripped, only the
 # path is captured. `#` is excluded from path characters so the greedy path
 # match can never swallow a fragment that itself ends in `.md`.
-_MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s#]+\.md)(?:#[^)\s]*)?(?:\s+\"[^\"]*\")?\)")
+_MD_LINK_RE = re.compile(
+    r"\[(?P<label>[^\]]*)\]"
+    r"\((?P<path>[^)\s#]+\.md)(?:#[^)\s]*)?(?:\s+\"[^\"]*\")?\)"
+)
 
 # Wikilink: [[slug]], [[slug|display text]], [[slug#fragment]], or any
 # combination (no spaces inside the slug, conservative). A `#fragment`
@@ -83,7 +86,9 @@ _MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s#]+\.md)(?:#[^)\s]*)?(?:\s+\"[^\"]*
 # treats it as resolver-irrelevant even when empty or containing more pipes,
 # so the lenient tail `[^\[\]]*` matches [[slug|]] and [[a|b|c]] too. An
 # empty target ([[|text]]) never matches. Lint flags malformed pipe forms.
-_WIKILINK_RE = re.compile(r"\[\[([^\[\]|\s#]+)(?:#[^\[\]|]*)?(?:\|[^\[\]]*)?\]\]")
+_WIKILINK_RE = re.compile(
+    r"\[\[(?P<slug>[^\[\]|\s#]+)(?:#[^\[\]|]*)?(?:\|(?P<label>[^\[\]]*))?\]\]"
+)
 
 # Any bracketed [[...]] span containing a pipe, well-formed or not. Used to
 # detect malformed pipe forms for lint; validation happens in code, not in
@@ -133,9 +138,9 @@ def extract_md_link_paths(text: str) -> list[str]:
     """
     code_stripped = _strip_code(text)
     return [
-        match.group(1)
+        match.group("path")
         for match in _MD_LINK_RE.finditer(code_stripped)
-        if not _is_url(match.group(1))
+        if not _is_url(match.group("path"))
     ]
 
 
@@ -146,7 +151,7 @@ def extract_wikilink_slugs(text: str) -> list[str]:
     Code blocks and inline code spans are excluded.
     """
     code_stripped = _strip_code(text)
-    return [match.group(1) for match in _WIKILINK_RE.finditer(code_stripped)]
+    return [match.group("slug") for match in _WIKILINK_RE.finditer(code_stripped)]
 
 
 def extract_malformed_wikilinks(text: str) -> list[str]:
@@ -169,6 +174,52 @@ def extract_malformed_wikilinks(text: str) -> list[str]:
     return malformed
 
 
+@dataclass(frozen=True)
+class Link:
+    """
+    One cross-reference in a document.
+
+    offset: 0-based character offset of the link's opening bracket.
+    label: the text the link shows; None for a wikilink without display text.
+    slug: basename the link resolves by.
+    path: the verbatim target of a markdown link; None for a wikilink,
+        which addresses a term by slug.
+    """
+
+    offset: int
+    label: str | None
+    slug: str
+    path: str | None
+
+
+def find_links(text: str) -> list[Link]:
+    """
+    Find every cross-reference in `text`, in document order.
+
+    text: markdown source.
+        The caller removes or masks the code in it,
+        because a link inside code is an example.
+
+    Returns
+    -------
+    A list of Link objects ordered by offset, duplicates preserved;
+    empty list when there is no link. URLs are excluded.
+
+    """
+    links: list[Link] = []
+    for match in _MD_LINK_RE.finditer(text):
+        path = match.group("path")
+        if _is_url(path):
+            continue
+        slug = _path_basename_slug(path)
+        links.append(Link(match.start(), match.group("label"), slug, path))
+    for match in _WIKILINK_RE.finditer(text):
+        links.append(
+            Link(match.start(), match.group("label"), match.group("slug"), None)
+        )
+    return sorted(links, key=lambda link: link.offset)
+
+
 def extract_all_link_refs(text: str) -> list[tuple[str, str | None]]:
     """
     Return every cross-reference in document order as (slug, path) pairs.
@@ -185,21 +236,7 @@ def extract_all_link_refs(text: str) -> list[tuple[str, str | None]]:
     terms by slug and carry no filesystem path.
 
     """
-    code_stripped = _strip_code(text)
-
-    # Walk both regexes and interleave by document position so duplicates
-    # from the two syntaxes appear in source order.
-    matches: list[tuple[int, str, str | None]] = []
-    for match in _MD_LINK_RE.finditer(code_stripped):
-        path = match.group(1)
-        if _is_url(path):
-            continue
-        matches.append((match.start(), _path_basename_slug(path), path))
-    for match in _WIKILINK_RE.finditer(code_stripped):
-        matches.append((match.start(), match.group(1), None))
-
-    matches.sort(key=lambda triple: triple[0])
-    return [(slug, path) for _, slug, path in matches]
+    return [(link.slug, link.path) for link in find_links(_strip_code(text))]
 
 
 def extract_all_link_slugs(text: str) -> list[str]:
