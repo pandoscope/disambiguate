@@ -196,6 +196,35 @@ def test_lint_no_git_root_fails(tmp_path: Path) -> None:
     assert ".git" in stderr or "repo" in stderr.lower()
 
 
+# Every command that measures reachability, so each resolves roots.
+ROOTED_COMMANDS = (["--lint"], ["--drift"], ["prune", "--dry-run"])
+ROOTS_REMEDY = "Name the roots with `--roots` or `DISAMBIGUATE_ROOTS`."
+
+
+def _glossary_without_roots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Build a glossary with no README.md and no roots in the environment."""
+    monkeypatch.delenv("DISAMBIGUATE_ROOTS", raising=False)
+    monkeypatch.delenv("DISAMBIGUATE_GLOSSARY", raising=False)
+    glossary = tmp_path / "docs" / "glossary"
+    glossary.mkdir(parents=True)
+    (glossary / "a.md").write_text("## A\n\n", encoding="utf-8")
+
+
+@pytest.mark.xfail(strict=True)
+@pytest.mark.parametrize("argv", ROOTED_COMMANDS)
+def test_no_git_repository_error_names_the_roots_overrides(
+    argv: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _glossary_without_roots(tmp_path, monkeypatch)
+    code, stdout, stderr = _run(argv, tmp_path)
+    assert code == 1
+    assert stdout == ""
+    assert stderr == (
+        "ERROR: No `.git/` directory found walking up from "
+        f"{tmp_path.resolve()}. {ROOTS_REMEDY}\n"
+    )
+
+
 def test_explain_no_args_prints_preamble_and_full_glossary(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
