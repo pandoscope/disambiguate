@@ -223,7 +223,9 @@ def run_aggregate():
                 workflows[f"{root}/{name}"] = handle.read()
     expected = [path for path, text in workflows.items() if expects_pr_run(text)]
     advisory = load_advisory(advisory_source, workflows)
-    print("Aggregating:", ", ".join(expected))
+    # Flushed, like each `waiting:` line: Actions reads stdout through a pipe,
+    # and a cancelled step loses whatever Python still buffers.
+    print("Aggregating:", ", ".join(expected), flush=True)
 
     while True:
         listed = paginate(
@@ -264,5 +266,5 @@ def run_aggregate():
             for item in pending:
                 print(f"::error::still pending at the gate's timeout — {item}")
             return 1
-        print("waiting:", "; ".join(pending))
+        print("waiting:", "; ".join(pending), flush=True)
         time.sleep(15)
