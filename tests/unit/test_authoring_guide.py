@@ -5,8 +5,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest
-
 from disambiguate.drift import DriftFinding, run_drift_checks
 from disambiguate.glossary import load_glossary
 from disambiguate.lint import lint_glossary
@@ -119,7 +117,6 @@ def _drift_of(tmp_path: Path, document: str) -> list[DriftFinding]:
     return run_drift_checks(load_glossary(terms), [page])
 
 
-@pytest.mark.xfail(strict=True)
 def test_guide_states_the_marking_rule() -> None:
     """Link the first mention, bold every later one, leave the everyday word."""
     section = _prose(_section("Marking a mention"))
@@ -129,7 +126,6 @@ def test_guide_states_the_marking_rule() -> None:
     assert "An unmarked word has its everyday meaning" in section
 
 
-@pytest.mark.xfail(strict=True)
 def test_guide_says_that_no_check_enforces_later_mentions(tmp_path: Path) -> None:
     """The guide names the gap, and the drift-check has it."""
     section = _prose(_section("Marking a mention"))
@@ -138,7 +134,6 @@ def test_guide_says_that_no_check_enforces_later_mentions(tmp_path: Path) -> Non
     assert _drift_of(tmp_path, "A [model](model.md) runs. The model stops.\n") == []
 
 
-@pytest.mark.xfail(strict=True)
 def test_guide_hint_example_covers_its_line_and_the_next(tmp_path: Path) -> None:
     """The hint silences its own line and the line directly below, no further."""
     prose = _prose(_section("Marking a mention"))
@@ -151,7 +146,6 @@ def test_guide_hint_example_covers_its_line_and_the_next(tmp_path: Path) -> None
     assert "unlinked-term" in {finding.rule_code for finding in too_far}
 
 
-@pytest.mark.xfail(strict=True)
 def test_guide_says_that_text_after_the_term_name_disables_a_hint(
     tmp_path: Path,
 ) -> None:
