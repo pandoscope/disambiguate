@@ -165,6 +165,20 @@ def test_guide_hint_example_covers_its_line_and_the_next(tmp_path: Path) -> None
     assert "unlinked-term" in {finding.rule_code for finding in too_far}
 
 
+def test_guide_says_that_the_slug_of_a_hint_is_optional(tmp_path: Path) -> None:
+    """A hint without a slug silences the rule for every term on both lines."""
+    prose = _prose(_section("Marking a mention"))
+    (tmp_path / "glossary").mkdir()
+    (tmp_path / "glossary/widget.md").write_text("## Widget\n\nA thing.\n", "utf-8")
+    hint = "<!-- d10e: ignore[unlinked-term] -->"
+
+    assert "The slug is optional" in prose
+    assert "silences the rule-code for every term on both lines" in prose
+    assert _drift_of(tmp_path, f"A widget {hint}\nand a model.\n") == []
+    unhinted = _drift_of(tmp_path, "A widget\nand a model.\n")
+    assert sorted(finding.term for finding in unhinted) == ["model", "widget"]
+
+
 def test_guide_says_that_text_after_the_term_name_disables_a_hint(
     tmp_path: Path,
 ) -> None:
