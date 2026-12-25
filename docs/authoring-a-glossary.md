@@ -97,9 +97,19 @@ Without it, the hint silences the **rule-code** for every **term** on both lines
 so the hint belongs at the mention that the finding names.
 
 Text after the **slug** disables the hint.
-`disambiguate --drift` then reports the finding as if the hint were absent, and does not mention the hint:
+When a space and more text follow the **slug**,
+`disambiguate --drift` reports the finding as if the hint were absent, and does not mention the hint:
 
 ```markdown
 <!-- d10e: ignore[unlinked-term] model everyday word -->
+The shop sells last year's model of the bike.
+```
+
+When punctuation alone follows the **slug**, with no space, it counts as part of the **slug**.
+The hint then names no **term**,
+so `disambiguate --drift` reports the hint as `stale-suppression` next to the finding:
+
+```markdown
+<!-- d10e: ignore[unlinked-term] model. -->
 The shop sells last year's model of the bike.
 ```
