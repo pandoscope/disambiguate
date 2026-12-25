@@ -184,11 +184,28 @@ def test_guide_says_that_text_after_the_term_name_disables_a_hint(
 ) -> None:
     """The disabled example leaves the finding and reports nothing about the hint."""
     section = _section("Marking a mention")
-    _, disabled = _examples(section)
+    _, disabled, _ = _examples(section)
 
     assert "Text after the slug disables the hint" in _prose(section)
     assert [finding.rule_code for finding in _drift_of(tmp_path, disabled)] == [
         "unlinked-term"
+    ]
+
+
+def test_guide_says_that_punctuation_on_the_slug_makes_a_hint_stale(
+    tmp_path: Path,
+) -> None:
+    """Punctuation joins the slug, so the run reports the hint as well."""
+    section = _section("Marking a mention")
+    *_, punctuated = _examples(section)
+
+    assert "it counts as part of the slug" in _prose(section)
+    assert "reports the hint as `stale-suppression` next to the finding" in _prose(
+        section
+    )
+    assert sorted(finding.rule_code for finding in _drift_of(tmp_path, punctuated)) == [
+        "stale-suppression",
+        "unlinked-term",
     ]
 
 
