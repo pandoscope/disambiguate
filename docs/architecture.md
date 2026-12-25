@@ -19,6 +19,7 @@ src/disambiguate/
 ├── from_mode.py             # extract glossary-shaped links from a doc
 ├── lint.py                  # all lint checks including reachability
 ├── mentions.py              # find term-mentions in prose (masked matching)
+├── link_labels.py           # find the labels of links into the glossary
 ├── suppressions.py          # ignore-hints, config ignores, stale detection
 ├── baseline.py              # checked-in drift-baseline (grandfathering)
 └── drift.py                 # drift-check engine behind --drift
@@ -88,7 +89,9 @@ Discover → load → walk the corpus reachable from the lint roots → run the
 [drift](glossary/drift.md) checks in
 [drift.py](../src/disambiguate/drift.py) over every visited document.
 [Term-mention](glossary/term-mention.md) matching lives in
-[mentions.py](../src/disambiguate/mentions.py). Findings can be silenced
+[mentions.py](../src/disambiguate/mentions.py),
+and the labels of links are read by
+[link_labels.py](../src/disambiguate/link_labels.py). Findings can be silenced
 by [ignore-hints](glossary/ignore-hint.md) at config, file, or inline
 scope — parsing, precedence, and stale-suppression detection live in
 [suppressions.py](../src/disambiguate/suppressions.py). Findings go to

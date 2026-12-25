@@ -31,3 +31,8 @@ Shipped drift-checks:
   so such a term declares `proper-noun`.
   Sentence-initial mentions are always skipped:
   a capital there is grammar.
+- `link-label`: a link into the [glossary](glossary.md) whose label is the name of another **term**,
+  such as `[harness](reinset.md)` where both have an entry.
+  The finding names both **terms**.
+  Casing does not matter.
+  A label that is no **term**'s name, such as a phrase, passes.

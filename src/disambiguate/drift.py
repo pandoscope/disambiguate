@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .glossary import Glossary, Term
+from .link_labels import find_link_labels
 from .lint import walk_reachable
 from .mentions import Mention, find_mentions
 from .parser import (
@@ -327,6 +328,63 @@ def _check_term_case(glossary: Glossary, corpus: dict[Path, str]) -> list[DriftF
     return findings
 
 
+def _terms_by_name(glossary: Glossary) -> dict[str, Term]:
+    """
+    Return each term keyed by its case-folded canonical name.
+
+    DECISION:SCOPE — a name is the H2 canonical name, as in `_name_spans`.
+    A label that is another term's slug and not its name passes,
+    since the ticket rejects a label for another term's name only.
+    """
+    return {
+        term.canonical_name.casefold(): term
+        for term in glossary.terms.values()
+        if term.canonical_name is not None
+    }
+
+
+def _check_link_labels(
+    glossary: Glossary, corpus: dict[Path, str]
+) -> list[DriftFinding]:
+    """
+    Report links whose label is the name of a term other than the target.
+
+    One finding per (document, target, named term) at the first such link.
+    The finding is about the target. A label that is no term's name, such as
+    a phrase that contains one, is allowed.
+    """
+    findings: list[DriftFinding] = []
+    terms_by_name = _terms_by_name(glossary)
+    for path in sorted(corpus):
+        reported: set[tuple[str, str]] = set()
+        for label in find_link_labels(corpus[path]):
+            target = glossary.terms.get(label.target)
+            named = terms_by_name.get(label.text.casefold())
+            if target is None or named is None:
+                continue
+            target_name = target.canonical_name or target.slug
+            if label.text.casefold() == target_name.casefold():
+                continue
+            if (target.slug, named.slug) in reported:
+                continue
+            reported.add((target.slug, named.slug))
+            findings.append(
+                DriftFinding(
+                    rule_code="link-label",
+                    path=path,
+                    line=label.line,
+                    term=target.slug,
+                    message=(
+                        f"{label.text!r} names {named.canonical_name}, but "
+                        f"links {target_name}; link {named.slug}.md or change "
+                        f"the label, or suppress with "
+                        f"<!-- d10e: ignore[link-label] {target.slug} -->"
+                    ),
+                )
+            )
+    return findings
+
+
 def _read_corpus(glossary: Glossary, roots: list[Path]) -> dict[Path, str]:
     """Read every document reachable from `roots` into memory, keyed by path."""
     corpus: dict[Path, str] = {}
@@ -357,6 +415,7 @@ def run_drift_checks(
     raw_findings = _check_unlinked_terms(glossary, corpus)
     raw_findings.extend(_check_wrong_aliases(glossary, corpus))
     raw_findings.extend(_check_term_case(glossary, corpus))
+    raw_findings.extend(_check_link_labels(glossary, corpus))
     return _apply_suppressions(raw_findings, corpus, config)
 
 

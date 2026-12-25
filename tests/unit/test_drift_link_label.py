@@ -33,7 +33,6 @@ def _drift(
     return run_drift_checks(load_glossary(glossary_dir), roots=[readme])
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     "link",
     [
@@ -53,7 +52,6 @@ def test_a_label_that_names_another_term_is_a_link_label_finding(
     assert "names Harness, but links Reinset" in findings[0].message
 
 
-@pytest.mark.xfail(strict=True)
 def test_each_other_term_named_for_one_target_gets_its_first_finding(
     tmp_path: Path,
 ) -> None:
@@ -70,7 +68,6 @@ def test_each_other_term_named_for_one_target_gets_its_first_finding(
     ]
 
 
-@pytest.mark.xfail(strict=True)
 def test_a_label_broken_across_lines_still_names_the_other_term(
     tmp_path: Path,
 ) -> None:
