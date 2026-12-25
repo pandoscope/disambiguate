@@ -20,6 +20,7 @@ src/disambiguate/
 ├── lint.py                  # all lint checks including reachability
 ├── mentions.py              # find term-mentions in prose (masked matching)
 ├── link_labels.py           # find the labels of links into the glossary
+├── finding.py               # DriftFinding, what a drift-check reports
 ├── suppressions.py          # ignore-hints, config ignores, stale detection
 ├── baseline.py              # checked-in drift-baseline (grandfathering)
 └── drift.py                 # drift-check engine behind --drift
