@@ -103,7 +103,8 @@ def resolve_default_root(start: Path) -> list[Path]:
     ------
     RepoRootNotFoundError: no `.git/` ancestor exists. The message names
         `start` and both overrides of the default root.
-    RootFileMissingError: the repo root has no README.md.
+    RootFileMissingError: the repo root has no README.md. The message names
+        the missing path and both overrides of the default root.
 
     """
     try:
@@ -112,7 +113,9 @@ def resolve_default_root(start: Path) -> list[Path]:
         raise RepoRootNotFoundError(f"{e}. {_ROOTS_REMEDY}") from e
     readme = repo_root / "README.md"
     if not readme.is_file():
-        raise RootFileMissingError(f"Default root README.md not found at {readme}")
+        raise RootFileMissingError(
+            f"Default root README.md not found at {readme}. {_ROOTS_REMEDY}"
+        )
     return [readme]
 
 

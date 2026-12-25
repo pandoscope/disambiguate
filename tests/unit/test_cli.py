@@ -224,7 +224,6 @@ def test_no_git_repository_error_names_the_roots_overrides(
     )
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize("argv", ROOTED_COMMANDS)
 def test_missing_default_readme_error_names_the_roots_overrides(
     argv: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
