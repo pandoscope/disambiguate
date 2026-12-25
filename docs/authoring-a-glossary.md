@@ -91,6 +91,8 @@ The shop sells last year's model of the bike.
 The bracket holds the [rule-code](glossary/rule-code.md),
 and the word after it is the [slug](glossary/slug.md) of the **term**.
 The hint covers its own line and the line directly below.
+The **slug** is optional.
+Without it, the hint silences the **rule-code** for every **term** on both lines.
 `unlinked-term` reports only one mention for each **term** in a document,
 so the hint belongs at the mention that the finding names.
 
