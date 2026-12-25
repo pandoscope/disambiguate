@@ -32,6 +32,11 @@ jobs:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
       - uses: actions/setup-python@e9d6f990972a57673cdb72ec29e19d42ba28880f # v6
+        # A tool cache of the job's own: the action runs the Python it
+        # finds in the runner's, which repositories on a self-hosted
+        # runner share.
+        env:
+          AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/tool-cache
         with:
           python-version: "3.x"
 
@@ -40,14 +45,20 @@ jobs:
           # Needs a PAT with `repo` scope: the default GITHUB_TOKEN cannot
           # manage labels across an org from a shared config.
           LABELS_TOKEN: ${{ secrets.LABELS_TOKEN }}
+          PIP_CACHE_DIR: ${{ runner.temp }}/pip-cache
         run: |
           set -euo pipefail
           if [ -z "${LABELS_TOKEN:-}" ]; then
             echo "::error::LABELS_SYNC_ENABLED is true but LABELS_TOKEN is unset."
             exit 1
           fi
-          pip install labels
-          labels -u "${{ github.repository_owner }}" -t "$LABELS_TOKEN" \
+          # A venv and a download cache of the job's own: a plain
+          # `pip install` puts the package into the runner's tool cache,
+          # which repositories on a self-hosted runner share, and the
+          # job then runs it with LABELS_TOKEN.
+          python -m venv "$RUNNER_TEMP/labels-venv"
+          "$RUNNER_TEMP/labels-venv/bin/pip" install labels
+          "$RUNNER_TEMP/labels-venv/bin/labels" -u "${{ github.repository_owner }}" -t "$LABELS_TOKEN" \
             sync -o "${{ github.repository_owner }}" \
                  -r "${{ github.event.repository.name }}" \
                  -f .github/labels.toml
