@@ -74,3 +74,36 @@ def test_a_label_broken_across_lines_still_names_the_other_term(
     terms = {**_TERMS, "llm-harness": "## LLM harness\n\nRuns a model.\n"}
     findings = _drift(tmp_path, "The [LLM\nharness](glossary/reinset.md).\n", terms)
     assert [(f.rule_code, f.line) for f in findings] == [("link-label", 1)]
+
+
+@pytest.mark.xfail(strict=True)
+@pytest.mark.parametrize(
+    "link",
+    [
+        "[guardrail set](glossary/reinset.md)",
+        "[Guardrail Set](glossary/reinset.md)",
+        "[_guardrail set_](glossary/reinset.md)",
+        "[[reinset|guardrail set]]",
+    ],
+)
+def test_an_avoided_term_as_the_label_is_the_wrong_alias_of_plain_text(
+    tmp_path: Path, link: str
+) -> None:
+    findings = _drift(tmp_path, f"# Doc\n\nThe {link} holds.\n")
+    assert [(f.rule_code, f.term, f.line) for f in findings] == [
+        ("wrong-alias", "reinset", 3)
+    ]
+    assert "is an avoided-term for 'Reinset'" in findings[0].message
+
+
+@pytest.mark.xfail(strict=True)
+def test_the_first_avoided_term_is_reported_whether_label_or_prose(
+    tmp_path: Path,
+) -> None:
+    document = (
+        "The [reinset](glossary/reinset.md) holds.\n"
+        "The [bridle](glossary/reinset.md) holds.\n"
+        "The guardrail set holds.\n"
+    )
+    findings = _drift(tmp_path, document)
+    assert [(f.rule_code, f.line) for f in findings] == [("wrong-alias", 2)]
