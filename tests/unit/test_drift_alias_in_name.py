@@ -60,3 +60,42 @@ def test_the_avoided_word_alone_is_found_after_a_mention_of_the_name(
     document = f"{_LINKED}\nEach transcript source has a token.\nThe source of truth.\n"
     findings = _wrong_aliases(tmp_path, _TRANSCRIPT_SOURCE, document)
     assert [f.line for f in findings] == [5]
+
+
+_HARNESSES = {
+    "llm-harness": "## LLM harness\n\nThe program that runs a model.\n",
+    "reinset": "## Reinset\n\nHolds the reins.\n\n_Avoid_: harness\n",
+}
+
+
+@pytest.mark.xfail(strict=True)
+def test_an_avoided_word_inside_another_terms_name_is_no_wrong_alias(
+    tmp_path: Path,
+) -> None:
+    document = (
+        "# Doc\n\n"
+        "See [LLM harness](glossary/llm-harness.md) "
+        "and [reinset](glossary/reinset.md).\n"
+        "Each LLM harness runs it.\n"
+        "The harness runs it.\n"
+    )
+    findings = _wrong_aliases(tmp_path, _HARNESSES, document)
+    assert [(f.term, f.line) for f in findings] == [("reinset", 5)]
+
+
+@pytest.mark.xfail(strict=True)
+def test_each_of_two_overlapping_names_hides_its_avoided_words(
+    tmp_path: Path,
+) -> None:
+    terms = {
+        "transcript-source": "## Transcript source\n\nAn agent.\n",
+        "source-file": "## Source file\n\nA document.\n",
+        "record": "## Record\n\nAn entry.\n\n_Avoid_: file\n",
+    }
+    document = (
+        "# Doc\n\n"
+        "[a](glossary/transcript-source.md) [b](glossary/source-file.md) "
+        "[c](glossary/record.md)\n\n"
+        "Open the transcript source file.\n"
+    )
+    assert _wrong_aliases(tmp_path, terms, document) == []
