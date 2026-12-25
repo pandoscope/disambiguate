@@ -80,6 +80,20 @@ def test_prune_deletes_consenting_orphans_only(project: Path) -> None:
     assert (glossary / "local.md").exists()
 
 
+def test_prune_outside_a_repository_prunes_once_roots_are_given(
+    project: Path,
+) -> None:
+    """A vault is often no git repository; with roots given, prune works there."""
+    (project / ".git").rmdir()
+
+    code, _, _ = run(["prune", "--roots", "README.md"], project)
+
+    glossary = project / "docs" / "glossary"
+    assert code == 0
+    assert (glossary / "kept.md").exists()
+    assert not (glossary / "vendored.md").exists()
+
+
 def test_prune_dry_run_deletes_nothing_and_names_the_widening_flag(
     project: Path,
 ) -> None:
