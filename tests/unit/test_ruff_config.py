@@ -4,8 +4,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[2]
 
 # One violation each of B904, D103, S603 and S607.
@@ -21,7 +19,6 @@ def probe():
 """
 
 
-@pytest.mark.xfail(strict=True)
 def test_a_file_under_tools_gets_the_lint_rules() -> None:
     result = subprocess.run(
         [
@@ -44,7 +41,6 @@ def test_a_file_under_tools_gets_the_lint_rules() -> None:
         assert f" {code} " in result.stdout, result.stdout + result.stderr
 
 
-@pytest.mark.xfail(strict=True)
 def test_pyproject_has_no_comment_about_the_vendored_tools() -> None:
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 
