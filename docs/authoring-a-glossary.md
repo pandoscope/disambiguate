@@ -12,6 +12,49 @@ An entry may only assume what the entries above it have taught.
 A link from one entry to another is a [dependency](glossary/dependency.md):
 the entry that holds the link builds on the entry it links.
 
+## Terms that refer to each other
+
+Two **terms** that refer to each other never need a cycle.
+Ask whether one of them can be explained without the other.
+
+- Neither can.
+  Merge them: two **terms** that are defined through each other are one concept, and one entry holds it.
+- One can.
+  That one is the basic entry, and the other is the derived entry.
+  The derived entry links the basic one.
+
+A definition names only what it builds on.
+The basic entry does not mention a **term** that is built on it, linked or not.
+Such a mention is a cycle for the reader, even where [`disambiguate --lint`](glossary/lint.md) finds none.
+No [ignore-hint](glossary/ignore-hint.md) makes such a mention right.
+Delete the sentence that holds it.
+Where the derived entry does not say the same, say it there.
+
+In this example an agent is built on a model, but the entry for the model names the agent:
+
+```markdown
+## Model
+
+A network that is trained to predict the next piece of a text.
+An agent puts a model to work.
+```
+
+The corrected entry drops the last sentence:
+
+```markdown
+## Model
+
+A network that is trained to predict the next piece of a text.
+```
+
+The entry for the agent says it, and links the model:
+
+```markdown
+## Agent
+
+A [model](model.md) that runs in a loop and calls tools.
+```
+
 ## Everyday English is the ground
 
 A **glossary** is not closed.

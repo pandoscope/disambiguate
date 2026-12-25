@@ -5,8 +5,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest
-
 from disambiguate.glossary import load_glossary
 from disambiguate.lint import lint_glossary
 from disambiguate.mentions import find_mentions
@@ -74,7 +72,6 @@ def test_guide_grounds_entries_in_everyday_english() -> None:
     assert "never forces a cycle" in section
 
 
-@pytest.mark.xfail(strict=True)
 def test_guide_merges_or_orients_a_pair_of_terms() -> None:
     """A pair is one concept, or one direction of it is the definition."""
     section = _prose(_section("Terms that refer to each other"))
@@ -84,7 +81,6 @@ def test_guide_merges_or_orients_a_pair_of_terms() -> None:
     assert "The derived entry links the basic one" in section
 
 
-@pytest.mark.xfail(strict=True)
 def test_guide_bars_a_basic_entry_from_naming_a_derived_term() -> None:
     """The ruling holds for a linked and for an unlinked mention."""
     section = _prose(_section("Terms that refer to each other"))
@@ -96,7 +92,6 @@ def test_guide_bars_a_basic_entry_from_naming_a_derived_term() -> None:
     assert "No ignore-hint makes such a mention right" in section
 
 
-@pytest.mark.xfail(strict=True)
 def test_guide_example_pair_follows_the_ruling(tmp_path: Path) -> None:
     """The corrected example pair is acyclic, and its basic entry names no agent."""
     wrong, basic, derived = _examples(_section("Terms that refer to each other"))
