@@ -49,7 +49,6 @@ def test_an_underscore_next_to_punctuation_is_a_boundary() -> None:
     assert [m.matched for m in find_mentions("foo_.env", [".env"])] == [".env"]
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     "text",
     [
@@ -65,7 +64,6 @@ def test_an_underscore_between_letters_or_digits_joins_one_word(text: str) -> No
     assert find_mentions(text, ["review"]) == []
 
 
-@pytest.mark.xfail(strict=True)
 def test_drift_passes_on_a_term_inside_an_underscore_identifier(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

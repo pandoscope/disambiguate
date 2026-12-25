@@ -6,6 +6,9 @@ avoided-term) in a document's prose. Matching is case-insensitive and
 word-boundaried, where a hyphen counts as a word character: `term` does not
 match inside `unlinked-term`, so a mention of a compound term never doubles
 as a mention of its parts.
+An underscore with a letter or digit on both sides joins its neighbours too:
+`review` does not match inside `snake_review`.
+Any other underscore is a boundary, so `_review_` mentions `review`.
 
 DECISION:SCOPE — "word boundary" is interpreted hyphen-aware; compound-term
 mentions are not mentions of their parts (avoids false positives between
@@ -40,6 +43,13 @@ _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 # a setext underline from a rule needs lookahead this mask cannot do.
 _ATX_HEADING_RE = re.compile(r"^[ \t]*#{1,6}[ \t].*$", re.MULTILINE)
 
+# The positions just after and just before an underscore that joins one word,
+# which takes a letter or digit on both sides.
+# An underscore with one on a single side is a markdown emphasis delimiter.
+_LETTER_OR_DIGIT = r"[^\W_]"
+_AFTER_JOINING_UNDERSCORE = rf"(?<={_LETTER_OR_DIGIT}_)(?={_LETTER_OR_DIGIT})"
+_BEFORE_JOINING_UNDERSCORE = rf"(?<={_LETTER_OR_DIGIT})(?=_{_LETTER_OR_DIGIT})"
+
 
 @dataclass(frozen=True)
 class Mention:
@@ -60,14 +70,18 @@ def _variant_pattern(variants: list[str]) -> re.Pattern[str]:
     """
     Compile a case-insensitive pattern matching any of `variants` whole.
 
-    Boundaries treat `[A-Za-z0-9-]` as word characters, so a variant never
-    matches inside a larger word or a larger hyphenated compound.
+    At a boundary, `[A-Za-z0-9-]` are word characters,
+    and so is an underscore between two letters or digits.
+    A variant therefore never matches inside a larger word,
+    hyphenated compound or identifier.
     """
     alternation = "|".join(
         re.escape(v) for v in sorted(variants, key=len, reverse=True)
     )
     return re.compile(
-        rf"(?<![A-Za-z0-9-])(?:{alternation})(?![A-Za-z0-9-])",
+        rf"(?<![A-Za-z0-9-])(?!{_AFTER_JOINING_UNDERSCORE})"
+        rf"(?:{alternation})"
+        rf"(?!{_BEFORE_JOINING_UNDERSCORE})(?![A-Za-z0-9-])",
         re.IGNORECASE,
     )
 
