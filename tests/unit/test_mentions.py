@@ -76,3 +76,15 @@ def test_drift_passes_on_a_term_inside_an_underscore_identifier(
     )
     assert code == 0
     assert capsys.readouterr().err == ""
+
+
+@pytest.mark.xfail(strict=True)
+def test_the_term_mention_entry_states_the_underscore_rule() -> None:
+    """The underscore rule stands in the paragraph that states the hyphen rule."""
+    entry = Path(__file__).resolve().parents[2] / "docs/glossary/term-mention.md"
+    paragraphs = [
+        " ".join(paragraph.split())
+        for paragraph in entry.read_text(encoding="utf-8").split("\n\n")
+    ]
+    hyphen_rule = next(p for p in paragraphs if "a hyphen counts" in p)
+    assert "underscore with a letter or digit on both sides" in hyphen_rule
