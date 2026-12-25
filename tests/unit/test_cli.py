@@ -356,6 +356,13 @@ def test_dogfood_lint_passes_against_project_glossary() -> None:
     assert code == 0, f"dogfood lint failed: {stderr}"
 
 
+def test_dogfood_drift_matches_the_baseline() -> None:
+    """The project's own prose has no drift beyond `.drift-baseline.json`."""
+    project_root = Path(__file__).resolve().parents[2]
+    code, _, stderr = _run(["--drift"], project_root)
+    assert code == 0, f"dogfood drift failed: {stderr}"
+
+
 def test_from_file_ignores_links_to_existing_non_glossary_docs(
     tmp_path: Path,
 ) -> None:

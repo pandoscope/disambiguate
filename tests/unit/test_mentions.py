@@ -1,0 +1,49 @@
+"""Tests for disambiguate.mentions — where a term-mention starts and ends."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from disambiguate.cli import main
+from disambiguate.mentions import find_mentions
+
+
+def _drift_review_project(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, document: str
+) -> int:
+    """
+    Run `--drift` over a README holding `document`, beside a `review` term.
+
+    Returns the exit code of the CLI.
+    """
+    glossary = tmp_path / "glossary"
+    glossary.mkdir()
+    (glossary / "review.md").write_text(
+        "## Review\n\nA verdict on a change.\n", encoding="utf-8"
+    )
+    (tmp_path / "README.md").write_text(document, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    return main(["--drift", "--glossary", "glossary", "--roots", "README.md"])
+
+
+def test_drift_reports_a_term_inside_underscore_emphasis(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code = _drift_review_project(
+        tmp_path, monkeypatch, "# Demo\n\nEvery change needs a _review_.\n"
+    )
+    assert code == 1
+    assert "unlinked-term: 'review'" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("text", ["__review__", "_review_,", "_review", "review_"])
+def test_an_underscore_with_a_letter_on_one_side_is_a_boundary(text: str) -> None:
+    assert [m.matched for m in find_mentions(text, ["review"])] == ["review"]
+
+
+def test_an_underscore_next_to_punctuation_is_a_boundary() -> None:
+    assert [m.matched for m in find_mentions("foo_.env", [".env"])] == [".env"]
