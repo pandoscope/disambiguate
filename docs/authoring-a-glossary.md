@@ -62,3 +62,39 @@ The most basic entries link nothing and explain their **term** in plain words.
 A dictionary is circular, because it explains every word by other words.
 A **glossary** stops at words the reader already knows,
 so the circularity of a dictionary never forces a cycle.
+
+## Marking a mention
+
+These rules hold in every document, a **glossary** entry included:
+
+1. The first mention that means the **glossary term** is a link.
+2. Every later mention that means it is bold.
+3. An unmarked word has its everyday meaning.
+
+The [drift-checks](glossary/drift-check.md) enforce these rules only in part:
+`unlinked-term` accepts a plain later mention once the document links the **term**.
+
+`unlinked-term` also reports a word that has its everyday meaning,
+when the document never links the **term** of the same name.
+Reword the sentence first.
+Where the word has to stay,
+an **ignore-hint** records that the everyday meaning is on purpose:
+
+```markdown
+<!-- d10e: ignore[unlinked-term] model -->
+The shop sells last year's model of the bike.
+```
+
+The bracket holds the [rule-code](glossary/rule-code.md),
+and the word after it is the [slug](glossary/slug.md) of the **term**.
+The hint covers its own line and the line directly below.
+`unlinked-term` reports only one mention for each **term** in a document,
+so the hint belongs at the mention that the finding names.
+
+Text after the **slug** disables the hint.
+`disambiguate --drift` then reports the finding as if the hint were absent, and does not mention the hint:
+
+```markdown
+<!-- d10e: ignore[unlinked-term] model everyday word -->
+The shop sells last year's model of the bike.
+```
