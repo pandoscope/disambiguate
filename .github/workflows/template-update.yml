@@ -103,12 +103,23 @@ jobs:
             exit 1
           fi
 
+      # The token asks for exactly what the job needs, within the org's
+      # agentic_release_bot_permissions answer (#420):
+      #   contents: write       check out and fetch the branch, create the
+      #                         update branch and commit to it
+      #   pull-requests: write  find, open and edit the update PR, and
+      #                         create and apply its `automated` label
+      #   workflows: write      the update commit changes files under
+      #                         .github/workflows
       - name: Mint release-bot installation token
         id: app-token
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
         with:
           app-id: ${{ vars.RELEASE_BOT_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
 
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
         with:

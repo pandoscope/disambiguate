@@ -1,5 +1,5 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-_commit: v5.6.0
+_commit: v5.12.0
 _src_path: https://github.com/pandoscope/agentic-engineering-template
 agentic_actions_runner: ubuntu-latest
 agentic_disambiguate_roots: ''
@@ -14,6 +14,14 @@ agentic_project_description: Resolve project terminology into a topologically or
 agentic_project_kind: code
 agentic_project_name: Disambiguate
 agentic_project_slug: disambiguate
+agentic_release_bot_permissions:
+    actions: read
+    contents: write
+    issues: write
+    metadata: read
+    organization_projects: write
+    pull_requests: write
+    workflows: write
 agentic_repo_owner: pandoscope
 agentic_subtemplate: template
 agentic_tracker_cli: gh

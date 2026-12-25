@@ -1,0 +1,4 @@
+{
+  "comment": "The advisory jobs of this repository (agentic-engineering-template#415): per workflow path, the names of the jobs that run and show their result on the pull request, but that no gate waits for. ci-ok (the aggregate) and the merge bot skip a listed job whatever its conclusion, and name it with that conclusion; every job not listed is required. A job name is the name the checks show, a matrix job's included. A workflow whose jobs declare `needs` carries no advisory job. Seeded empty and owned by the repository: copier never stamps over it.",
+  "advisory_jobs": {}
+}

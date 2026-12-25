@@ -15,7 +15,8 @@ One subcommand per job in ci-ok.yml:
              place, so a superseded red stops blocking merge (#190) —
              gate-rerun.yml's job, not ci-ok.yml's
   merge      the release bot merges a private repo's PR once every job
-             of every PR workflow on its head succeeded (#260) —
+             of every PR workflow on its head succeeded (#260), then
+             closes the tickets its body closes (#386) —
              bot-merge.yml's job, not ci-ok.yml's
   leaks      no PUSH_BLOCKLIST value appears on any surface this PR
   payload    no PUSH_BLOCKLIST value in the one item an issue or

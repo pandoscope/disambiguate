@@ -38,7 +38,8 @@ jobs:
       # PAT — never expires, so no yearly morning where every sender in
       # the org goes red at once. repository_dispatch is outside the
       # repo-scoped GITHUB_TOKEN's reach; the minted token is scoped to
-      # the store repo alone.
+      # the store repo alone, and asks for one permission (#420):
+      #   contents: write  a repository_dispatch event on the store
       - name: Mint a token that can reach the store
         id: app-token
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
@@ -47,6 +48,7 @@ jobs:
           private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ steps.store.outputs.name }}
+          permission-contents: write
 
       - env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
