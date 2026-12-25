@@ -78,7 +78,6 @@ def test_drift_passes_on_a_term_inside_an_underscore_identifier(
     assert capsys.readouterr().err == ""
 
 
-@pytest.mark.xfail(strict=True)
 def test_the_term_mention_entry_states_the_underscore_rule() -> None:
     """The underscore rule stands in the paragraph that states the hyphen rule."""
     entry = Path(__file__).resolve().parents[2] / "docs/glossary/term-mention.md"
