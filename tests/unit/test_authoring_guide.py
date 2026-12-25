@@ -5,6 +5,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
+from disambiguate.drift import DriftFinding, run_drift_checks
 from disambiguate.glossary import load_glossary
 from disambiguate.lint import lint_glossary
 from disambiguate.mentions import find_mentions
@@ -104,3 +107,59 @@ def test_guide_example_pair_follows_the_ruling(tmp_path: Path) -> None:
     assert glossary.terms["agent"].link_slugs == ["model"]
     assert find_mentions(wrong, ["agent"]) != []
     assert find_mentions(basic, ["agent"]) == []
+
+
+def _drift_of(tmp_path: Path, document: str) -> list[DriftFinding]:
+    """Return the drift of `document` against a glossary that defines `model`."""
+    terms = tmp_path / "glossary"
+    terms.mkdir(exist_ok=True)
+    (terms / "model.md").write_text("## Model\n\nA network.\n", encoding="utf-8")
+    page = tmp_path / "page.md"
+    page.write_text(document, encoding="utf-8")
+    return run_drift_checks(load_glossary(terms), [page])
+
+
+@pytest.mark.xfail(strict=True)
+def test_guide_states_the_marking_rule() -> None:
+    """Link the first mention, bold every later one, leave the everyday word."""
+    section = _prose(_section("Marking a mention"))
+
+    assert "The first mention that means the glossary term is a link" in section
+    assert "Every later mention that means it is bold" in section
+    assert "An unmarked word has its everyday meaning" in section
+
+
+@pytest.mark.xfail(strict=True)
+def test_guide_says_that_no_check_enforces_later_mentions(tmp_path: Path) -> None:
+    """The guide names the gap, and the drift-check has it."""
+    section = _prose(_section("Marking a mention"))
+
+    assert "accepts a plain later mention once the document links the term" in section
+    assert _drift_of(tmp_path, "A [model](model.md) runs. The model stops.\n") == []
+
+
+@pytest.mark.xfail(strict=True)
+def test_guide_hint_example_covers_its_line_and_the_next(tmp_path: Path) -> None:
+    """The hint silences its own line and the line directly below, no further."""
+    prose = _prose(_section("Marking a mention"))
+    hint, sentence = _examples(_section("Marking a mention"))[0].splitlines()
+
+    assert "covers its own line and the line directly below" in prose
+    assert _drift_of(tmp_path, f"{sentence} {hint}\n") == []
+    assert _drift_of(tmp_path, f"{hint}\n{sentence}\n") == []
+    too_far = _drift_of(tmp_path, f"{hint}\n\n{sentence}\n")
+    assert "unlinked-term" in {finding.rule_code for finding in too_far}
+
+
+@pytest.mark.xfail(strict=True)
+def test_guide_says_that_text_after_the_term_name_disables_a_hint(
+    tmp_path: Path,
+) -> None:
+    """The disabled example leaves the finding and reports nothing about the hint."""
+    section = _section("Marking a mention")
+    _, disabled = _examples(section)
+
+    assert "Text after the slug disables the hint" in _prose(section)
+    assert [finding.rule_code for finding in _drift_of(tmp_path, disabled)] == [
+        "unlinked-term"
+    ]
