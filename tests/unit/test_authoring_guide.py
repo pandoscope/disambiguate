@@ -5,8 +5,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[2]
 GUIDE = ROOT / "docs" / "authoring-a-glossary.md"
 GUIDE_URL = (
@@ -38,7 +36,6 @@ def _section(heading: str) -> str:
     return "\n".join(lines)
 
 
-@pytest.mark.xfail(strict=True)
 def test_dependency_entry_and_readme_link_the_guide() -> None:
     """A reader reaches the guide from `dependency.md` and from the README."""
     assert GUIDE.is_file()
@@ -50,7 +47,6 @@ def test_dependency_entry_and_readme_link_the_guide() -> None:
     assert "](docs/authoring-a-glossary.md)" in readme
 
 
-@pytest.mark.xfail(strict=True)
 def test_guide_explains_the_reading_model() -> None:
     """An entry may only assume what the entries above it have taught."""
     section = _prose(_section("The reading model"))
@@ -59,7 +55,6 @@ def test_guide_explains_the_reading_model() -> None:
     assert "may only assume what the entries above it have taught" in section
 
 
-@pytest.mark.xfail(strict=True)
 def test_guide_grounds_entries_in_everyday_english() -> None:
     """The glossary is not closed, so circular dictionaries force no cycle."""
     section = _prose(_section("Everyday English is the ground"))

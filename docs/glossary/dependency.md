@@ -12,3 +12,7 @@ terms reachable by following edges out from it.
 
 The dependency graph is required to be acyclic. Cycles are a lint error —
 they make ordering impossible.
+
+Two **terms** that refer to each other need no cycle.
+[Authoring a glossary](https://github.com/pandoscope/disambiguate/blob/main/docs/authoring-a-glossary.md)
+says how to merge or orient such a pair.
