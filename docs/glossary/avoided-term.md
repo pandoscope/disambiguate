@@ -19,5 +19,13 @@ plural is a separate alias: declaring `backlink` does not catch
 words (`dependency order`), and matching skips code spans, fences, and
 existing links like every other check for drifts.
 
+An alias that lies inside a mention of a [term](term.md)'s canonical name is part of that name,
+so `wrong-alias` does not report it:
+where a term is named "Transcript source" and `source` is an alias,
+"transcript source" passes and "source" on its own is reported.
+The name of every term counts, not only of the one that declares the alias.
+An alias that reaches past a name is still reported,
+such as `term id` where a term is named `Term`.
+
 An `_Avoid_:` line inside a code fence or span is an example, not a
 declaration — a document may show the grammar without adopting it.

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .glossary import Glossary, Term
 from .lint import walk_reachable
-from .mentions import find_mentions
+from .mentions import Mention, find_mentions
 from .parser import (
     COMMON_NOUN,
     PROPER_NOUN,
@@ -104,6 +104,50 @@ def _check_unlinked_terms(
     return findings
 
 
+def _name_spans(glossary: Glossary, text: str) -> list[tuple[int, int]]:
+    """
+    Return the (start, end) span of each mention of a term's canonical name.
+
+    glossary: loaded glossary; every term's name counts.
+    text: full markdown source of a document.
+
+    Each name is matched on its own,
+    so that two names which overlap in the prose both yield their span.
+
+    DECISION:SCOPE — a name is the H2 canonical name, as the ticket says.
+    A slug that differs from the name hides nothing:
+    the slug `harness` of "LLM harness" must not hide the lone word.
+
+    Returns
+    -------
+    Spans grouped by term; empty list when no name is mentioned.
+
+    """
+    return [
+        (mention.offset, mention.offset + len(mention.matched))
+        for term in glossary.terms.values()
+        if term.canonical_name is not None
+        for mention in find_mentions(text, [term.canonical_name])
+    ]
+
+
+def _lies_inside(mention: Mention, spans: list[tuple[int, int]]) -> bool:
+    """
+    Return True when the whole of `mention` lies inside one of `spans`.
+
+    DECISION:SCOPE — containment, not the overlap test that masks code and links:
+    an avoided phrase that reaches past a name, such as `term id` past "Term",
+    is still the avoided phrase.
+    An avoided word equal to a term's name lies inside every mention of it,
+    so the name is never reported.
+    """
+    end = mention.offset + len(mention.matched)
+    return any(
+        span_start <= mention.offset and end <= span_end
+        for span_start, span_end in spans
+    )
+
+
 def _check_wrong_aliases(
     glossary: Glossary, corpus: dict[Path, str]
 ) -> list[DriftFinding]:
@@ -111,13 +155,15 @@ def _check_wrong_aliases(
     Report avoided-term uses where the canonical term is meant.
 
     One finding per (document, term) at the first avoided-term mention,
-    naming the matched alias and the canonical term to use instead. A term
-    is never checked against its own defining file — the `_Avoid_:` line
-    itself names the aliases it forbids.
+    naming the matched alias and the canonical term to use instead. A match
+    inside a mention of any term's canonical name is not an avoided-term
+    mention. A term is never checked against its own defining file — the
+    `_Avoid_:` line itself names the aliases it forbids.
     """
     findings: list[DriftFinding] = []
     for path in sorted(corpus):
         text = corpus[path]
+        name_spans = _name_spans(glossary, text)
         for slug in sorted(glossary.terms):
             term = glossary.terms[slug]
             if path == term.path.resolve():
@@ -125,7 +171,11 @@ def _check_wrong_aliases(
             avoided = extract_avoided_terms(term.body)
             if not avoided:
                 continue
-            mentions = find_mentions(text, avoided)
+            mentions = [
+                mention
+                for mention in find_mentions(text, avoided)
+                if not _lies_inside(mention, name_spans)
+            ]
             if not mentions:
                 continue
             first = mentions[0]
