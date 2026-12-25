@@ -16,6 +16,7 @@ Shipped drift-checks:
 - `wrong-alias`: prose uses an [avoided-term](avoided-term.md) — a
   forbidden synonym — where the canonical term is meant. The finding names
   the canonical term to use instead.
+  A link to the **term** whose whole label is the **avoided-term** is the same finding.
 - `term-case`: a mid-sentence term-mention written with casing
   that disagrees with the casing the term expects.
   A term can declare that casing on the `d10e` annotation surface.
@@ -35,4 +36,4 @@ Shipped drift-checks:
   such as `[harness](reinset.md)` where both have an entry.
   The finding names both **terms**.
   Casing does not matter.
-  A label that is no **term**'s name, such as a phrase, passes.
+  A label that is no **term**'s name and no **avoided-term** of the target, such as a phrase, passes.

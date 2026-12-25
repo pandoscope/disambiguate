@@ -76,7 +76,6 @@ def test_a_label_broken_across_lines_still_names_the_other_term(
     assert [(f.rule_code, f.line) for f in findings] == [("link-label", 1)]
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     "link",
     [
@@ -96,7 +95,6 @@ def test_an_avoided_term_as_the_label_is_the_wrong_alias_of_plain_text(
     assert "is an avoided-term for 'Reinset'" in findings[0].message
 
 
-@pytest.mark.xfail(strict=True)
 def test_the_first_avoided_term_is_reported_whether_label_or_prose(
     tmp_path: Path,
 ) -> None:

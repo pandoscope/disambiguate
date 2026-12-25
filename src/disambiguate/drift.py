@@ -14,7 +14,7 @@ from pathlib import Path
 
 from .finding import DriftFinding
 from .glossary import Glossary, Term
-from .link_labels import find_link_labels
+from .link_labels import LinkLabel, find_link_labels
 from .lint import walk_reachable
 from .mentions import Mention, find_mentions
 from .parser import (
@@ -124,6 +124,46 @@ def _lies_inside(mention: Mention, spans: list[tuple[int, int]]) -> bool:
     )
 
 
+def _terms_by_name(glossary: Glossary) -> dict[str, Term]:
+    """
+    Return each term keyed by its case-folded canonical name.
+
+    DECISION:SCOPE — a name is the H2 canonical name, as in `_name_spans`.
+    A label that is another term's slug and not its name passes,
+    since the ticket rejects a label for another term's name only.
+    """
+    return {
+        term.canonical_name.casefold(): term
+        for term in glossary.terms.values()
+        if term.canonical_name is not None
+    }
+
+
+def _avoided_labels(
+    labels: list[LinkLabel], term: Term, avoided: list[str], names: set[str]
+) -> list[Mention]:
+    """
+    Return the labels of links to `term` that are one of its avoided-terms.
+
+    labels: the link labels of a document.
+    avoided: the avoided-terms of `term`.
+    names: the case-folded canonical name of every term.
+        A label among them is the name, never the avoided-term,
+        as in `_lies_inside`; `link-label` reports it where it is wrong.
+
+    Returns
+    -------
+    One Mention per such label in document order; empty list for none.
+
+    """
+    forbidden = {alias.casefold() for alias in avoided} - names
+    return [
+        Mention(offset=label.offset, line=label.line, matched=label.text)
+        for label in labels
+        if label.target == term.slug and label.text.casefold() in forbidden
+    ]
+
+
 def _check_wrong_aliases(
     glossary: Glossary, corpus: dict[Path, str]
 ) -> list[DriftFinding]:
@@ -131,15 +171,18 @@ def _check_wrong_aliases(
     Report avoided-term uses where the canonical term is meant.
 
     One finding per (document, term) at the first avoided-term mention,
+    in prose or as the whole label of a link to the term,
     naming the matched alias and the canonical term to use instead. A match
     inside a mention of any term's canonical name is not an avoided-term
     mention. A term is never checked against its own defining file — the
     `_Avoid_:` line itself names the aliases it forbids.
     """
     findings: list[DriftFinding] = []
+    names = set(_terms_by_name(glossary))
     for path in sorted(corpus):
         text = corpus[path]
         name_spans = _name_spans(glossary, text)
+        labels = find_link_labels(text)
         for slug in sorted(glossary.terms):
             term = glossary.terms[slug]
             if path == term.path.resolve():
@@ -152,9 +195,10 @@ def _check_wrong_aliases(
                 for mention in find_mentions(text, avoided)
                 if not _lies_inside(mention, name_spans)
             ]
+            mentions.extend(_avoided_labels(labels, term, avoided, names))
             if not mentions:
                 continue
-            first = mentions[0]
+            first = min(mentions, key=lambda mention: mention.offset)
             canonical = term.canonical_name or slug
             findings.append(
                 DriftFinding(
@@ -301,21 +345,6 @@ def _check_term_case(glossary: Glossary, corpus: dict[Path, str]) -> list[DriftF
                 )
             )
     return findings
-
-
-def _terms_by_name(glossary: Glossary) -> dict[str, Term]:
-    """
-    Return each term keyed by its case-folded canonical name.
-
-    DECISION:SCOPE — a name is the H2 canonical name, as in `_name_spans`.
-    A label that is another term's slug and not its name passes,
-    since the ticket rejects a label for another term's name only.
-    """
-    return {
-        term.canonical_name.casefold(): term
-        for term in glossary.terms.values()
-        if term.canonical_name is not None
-    }
 
 
 def _check_link_labels(
