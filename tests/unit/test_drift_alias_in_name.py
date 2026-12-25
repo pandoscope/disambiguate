@@ -68,7 +68,6 @@ _HARNESSES = {
 }
 
 
-@pytest.mark.xfail(strict=True)
 def test_an_avoided_word_inside_another_terms_name_is_no_wrong_alias(
     tmp_path: Path,
 ) -> None:
@@ -83,7 +82,6 @@ def test_an_avoided_word_inside_another_terms_name_is_no_wrong_alias(
     assert [(f.term, f.line) for f in findings] == [("reinset", 5)]
 
 
-@pytest.mark.xfail(strict=True)
 def test_each_of_two_overlapping_names_hides_its_avoided_words(
     tmp_path: Path,
 ) -> None:
