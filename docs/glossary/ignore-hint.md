@@ -28,12 +28,13 @@ avoided. Rewording the sentence so the [term](term.md) is not mentioned,
 or linking the mention, is always preferred: an ignore-hint carries a
 maintenance cost forever, while a reworded sentence costs once.
 
-The one justification that demands extra scrutiny is "linking would make
-the [dependency](dependency.md) graph cyclic". An agent reviewing a
-[glossary](glossary.md) must check that claim critically rather than accept it: the
-suppression silences exactly the mention through which the [resolver](resolver.md) would
-have surfaced the cycle, so an ignore-hint resting on it can hide a
-dependency structure that could genuinely be fixed — by rewording the
-mention away, or by restructuring which term defines and which term
-references. Only a cycle that survives that check justifies the hint, and
-the hint's comment must then say so.
+A cycle never justifies an **ignore-hint**.
+When linking a mention would make the [dependency](dependency.md) graph cyclic,
+the entries of the [glossary](glossary.md) need the fix.
+Where neither **term** can be explained without the other, merge the two entries.
+Otherwise one entry is the basic one, and the other is built on it.
+A basic entry does not mention a **term** that is built on it, linked or not,
+so delete the sentence that does.
+The hint would hide the cycle from the [resolver](resolver.md), but not from the reader.
+[Authoring a glossary](https://github.com/pandoscope/disambiguate/blob/main/docs/authoring-a-glossary.md)
+gives the rules in full.
