@@ -18,6 +18,8 @@ plural is a separate alias: declaring `backlink` does not catch
 `backlinks`. Declare each form the prose might use. Aliases may be several
 words (`dependency order`), and matching skips code spans, fences, and
 existing links like every other check for drifts.
+One link is not skipped:
+a link to the term that declares the alias, with the alias as its whole label.
 
 An alias that lies inside a mention of a [term](term.md)'s canonical name is part of that name,
 so `wrong-alias` does not report it:
