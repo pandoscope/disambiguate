@@ -124,11 +124,13 @@ repos:
         always_run: true
         stages: [pre-push]
       # File cost cap (#239, #242): nothing else here reads what a file
-      # costs an agent to read. The cap is estimated tokens (bytes/4),
-      # from the agentic_max_file_tokens answer, so a repo widens it
-      # deliberately and its answers file records that it did. Bash
-      # files also get a code-line limit — long bash means rewrite in
-      # Python, and comments stay free there. Existing overruns go on
+      # costs an agent to read. The hook caps every file by estimated tokens,
+      # and shell, Python and the JavaScript family by lines of code as well;
+      # scripts/check_file_length.py holds the numbers. The token cap is
+      # passed below from the agentic_max_file_tokens answer, so a repo widens
+      # it deliberately and its answers file records that it did. Comments
+      # are not lines of code, and long bash means rewrite in Python.
+      # Existing overruns go on
       # .file-length-allowlist, each with the ticket that will bring
       # it back under — an entry without one is refused, and an entry
       # whose file came back under every cap has to leave the list.
