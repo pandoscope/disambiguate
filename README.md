@@ -88,6 +88,8 @@ already-drifted repos adopt incrementally through a checked-in
 [drift-baseline](docs/glossary/drift-baseline.md).
 
 For the architectural map, see [docs/architecture.md](docs/architecture.md).
+For the rules on writing entries, see
+[Authoring a glossary](docs/authoring-a-glossary.md).
 For the full vocabulary, see the
 [bundled glossary](docs/glossary/disambiguate.md) — Disambiguate's own
 dogfood.
