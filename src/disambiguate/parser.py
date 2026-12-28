@@ -74,8 +74,10 @@ _AVOID_LINE_RE = re.compile(r"^_Avoid_:\s*(?P<aliases>.+?)\s*$", re.MULTILINE)
 # optional #fragment after the path — the fragment is stripped, only the
 # path is captured. `#` is excluded from path characters so the greedy path
 # match can never swallow a fragment that itself ends in `.md`.
+# The label admits `[` only behind a backslash,
+# so a stray `[` earlier in the paragraph never starts the link.
 _MD_LINK_RE = re.compile(
-    r"\[(?P<label>[^\]]*)\]"
+    r"\[(?P<label>(?:[^\[\]]|(?<=\\)\[)*)\]"
     r"\((?P<path>[^)\s#]+\.md)(?:#[^)\s]*)?(?:\s+\"[^\"]*\")?\)"
 )
 

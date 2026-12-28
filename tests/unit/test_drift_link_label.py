@@ -95,6 +95,20 @@ def test_an_avoided_term_as_the_label_is_the_wrong_alias_of_plain_text(
     assert "is an avoided-term for 'Reinset'" in findings[0].message
 
 
+@pytest.mark.parametrize(
+    ("label", "rule_code"),
+    [("harness", "link-label"), ("guardrail set", "wrong-alias")],
+)
+def test_a_stray_bracket_before_a_link_leaves_its_label(
+    tmp_path: Path, label: str, rule_code: str
+) -> None:
+    document = f"Ranges are [0, 1). The [{label}](glossary/reinset.md) runs.\n"
+    findings = _drift(tmp_path, document)
+    assert [(f.rule_code, f.term, f.line) for f in findings] == [
+        (rule_code, "reinset", 1)
+    ]
+
+
 def test_the_first_avoided_term_is_reported_whether_label_or_prose(
     tmp_path: Path,
 ) -> None:
@@ -119,6 +133,7 @@ def test_the_first_avoided_term_is_reported_whether_label_or_prose(
         "[a guardrail set](glossary/reinset.md)",
         "[`harness`](glossary/reinset.md)",
         "[`the` harness](glossary/reinset.md)",
+        r"[see \[harness](glossary/reinset.md)",
         "[harness](https://example.com/reinset.md)",
         "[harness](notes.md)",
     ],
