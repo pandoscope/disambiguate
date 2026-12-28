@@ -133,7 +133,6 @@ def test_index_names_every_file_without_a_canonical_name(
     assert str(glossary / "fruit" / "unnamed.md") in stderr
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize("base", ["nowhere", "docs/glossary/adr.md"])
 def test_index_refuses_a_base_that_is_no_directory(
     base: str,

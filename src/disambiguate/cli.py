@@ -44,7 +44,11 @@ from .discovery import (
 from .drift import DriftFinding, run_drift_checks
 from .from_mode import BrokenFromLinkError, extract_slugs
 from .glossary import DuplicateSlugError, Glossary, load_glossary
-from .index import MissingCanonicalNameError, render_index
+from .index import (
+    IndexBaseNotFoundError,
+    MissingCanonicalNameError,
+    render_index,
+)
 from .lint import lint_glossary
 from .logging_config import DEBUG_LEVEL, configure_logging
 from .prune import apply_prune, format_dry_run, plan_prune
@@ -536,6 +540,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         RootFileMissingError,
         FileNotFoundError,
         MissingCanonicalNameError,
+        IndexBaseNotFoundError,
     ) as e:
         # Tracebacks would be noise here. With -vv we re-raise to let the
         # debugger / shell see the full traceback.

@@ -17,12 +17,16 @@ class MissingCanonicalNameError(Exception):
     """A term file has no canonical name, so the index cannot name the term."""
 
 
+class IndexBaseNotFoundError(Exception):
+    """The directory that the index paths are relative to does not exist."""
+
+
 def render_index(glossary: Glossary, base: Path) -> str:
     """
     Render one Markdown list item per term, sorted by slug.
 
     glossary: the loaded glossary.
-    base: directory the link paths are relative to.
+    base: existing directory the link paths are relative to.
 
     Returns
     -------
@@ -32,10 +36,13 @@ def render_index(glossary: Glossary, base: Path) -> str:
 
     Raises
     ------
+    IndexBaseNotFoundError: `base` is not an existing directory.
     MissingCanonicalNameError: a term has no `## ` heading; the message
         names every such file.
 
     """
+    if not base.is_dir():
+        raise IndexBaseNotFoundError(f"Index base is not a directory: {str(base)!r}")
     # The glossary's paths are resolved,
     # so a base reached through a symlink has to be resolved to share their prefix.
     real_base = base.resolve()
