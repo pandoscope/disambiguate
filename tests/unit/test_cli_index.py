@@ -131,3 +131,18 @@ def test_index_names_every_file_without_a_canonical_name(
     assert stdout == ""
     assert str(glossary / "nameless.md") in stderr
     assert str(glossary / "fruit" / "unnamed.md") in stderr
+
+
+@pytest.mark.xfail(strict=True)
+@pytest.mark.parametrize("base", ["nowhere", "docs/glossary/adr.md"])
+def test_index_refuses_a_base_that_is_no_directory(
+    base: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(_index_project(tmp_path))
+    assert main(["--index", base]) == 1
+    stdout, stderr = capsys.readouterr()
+    assert stdout == ""
+    assert base in stderr
