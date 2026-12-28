@@ -87,3 +87,29 @@ def test_readme_holding_the_index_reaches_every_term(
     index = capsys.readouterr().out
     (project / "README.md").write_text(f"# Terms\n\n{index}", encoding="utf-8")
     assert main(["--lint"]) == 0, capsys.readouterr().err
+
+
+@pytest.mark.xfail(strict=True)
+@pytest.mark.parametrize(
+    ("cwd", "base", "first_path"),
+    [
+        (".", "docs", "glossary/adr.md"),
+        (".", "notes/drafts", "../../docs/glossary/adr.md"),
+        ("docs", "..", "docs/glossary/adr.md"),
+        ("docs", "../root-link", "docs/glossary/adr.md"),
+    ],
+)
+def test_index_paths_are_relative_to_the_named_base(
+    cwd: str,
+    base: str,
+    first_path: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    project = _index_project(tmp_path)
+    (project / "notes" / "drafts").mkdir(parents=True)
+    (project / "root-link").symlink_to(project, target_is_directory=True)
+    monkeypatch.chdir(project / cwd)
+    assert main(["--index", base]) == 0
+    assert capsys.readouterr().out.startswith(f"- [Decision log]({first_path})\n")
