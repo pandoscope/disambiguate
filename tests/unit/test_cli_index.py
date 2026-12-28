@@ -112,3 +112,23 @@ def test_index_paths_are_relative_to_the_named_base(
     monkeypatch.chdir(project / cwd)
     assert main(["--index", base]) == 0
     assert capsys.readouterr().out.startswith(f"- [Decision log]({first_path})\n")
+
+
+@pytest.mark.xfail(strict=True)
+def test_index_names_every_file_without_a_canonical_name(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    project = _index_project(tmp_path)
+    glossary = project / "docs" / "glossary"
+    (glossary / "nameless.md").write_text("No heading.\n", encoding="utf-8")
+    (glossary / "fruit" / "unnamed.md").write_text(
+        "# A first-level heading\n", encoding="utf-8"
+    )
+    monkeypatch.chdir(project)
+    assert main(["--index"]) == 1
+    stdout, stderr = capsys.readouterr()
+    assert stdout == ""
+    assert str(glossary / "nameless.md") in stderr
+    assert str(glossary / "fruit" / "unnamed.md") in stderr
