@@ -88,6 +88,14 @@ def test_unknown_slug_raises() -> None:
     assert "b" in str(info.value)
 
 
+@pytest.mark.xfail(strict=True)
+def test_every_unknown_slug_is_named_sorted_and_once() -> None:
+    glossary = _glossary(_term("a", []))
+    with pytest.raises(UnknownSlugError) as info:
+        resolve(glossary, ["gizmo", "a", "gadget", "gizmo"])
+    assert str(info.value) == "Unknown slugs: ['gadget', 'gizmo']"
+
+
 def test_cycle_raises() -> None:
     glossary = _glossary(
         _term("a", ["b"]),
