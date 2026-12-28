@@ -145,3 +145,24 @@ def test_index_refuses_a_base_that_is_no_directory(
     stdout, stderr = capsys.readouterr()
     assert stdout == ""
     assert base in stderr
+
+
+@pytest.mark.xfail(strict=True)
+@pytest.mark.parametrize(
+    "argv", [["--index", "--roots", "README.md"], ["banana", "--index"]]
+)
+def test_index_refuses_an_argument_that_asks_for_part_of_the_glossary(
+    argv: list[str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    project = _index_project(tmp_path)
+    (project / "README.md").write_text("# Terms\n", encoding="utf-8")
+    monkeypatch.chdir(project)
+    with pytest.raises(SystemExit) as exit_info:
+        main(argv)
+    assert exit_info.value.code == 2
+    stdout, stderr = capsys.readouterr()
+    assert stdout == ""
+    assert "--index lists the whole glossary" in stderr
