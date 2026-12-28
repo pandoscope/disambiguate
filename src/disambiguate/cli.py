@@ -504,6 +504,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.write_baseline and not args.drift:
         parser.error("--write-baseline requires --drift")
+    if args.index_base is not None:
+        # DECISION:SCOPE — `--roots` does not filter the index (#102 leaves this open).
+        # The index goes into a root so that the root reaches every term.
+        # Filtered by that root, it could list only the terms reached already.
+        # `--roots` or a term is an error rather than ignored,
+        # so no caller takes the whole list for a part of it.
+        if args.roots is not None:
+            parser.error("--index lists the whole glossary and takes no --roots")
+        if args.slugs:
+            parser.error(
+                f"--index lists the whole glossary and takes no terms: {args.slugs}"
+            )
     effective_level = configure_logging(args.verbose)
 
     try:

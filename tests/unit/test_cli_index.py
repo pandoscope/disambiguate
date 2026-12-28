@@ -147,7 +147,6 @@ def test_index_refuses_a_base_that_is_no_directory(
     assert base in stderr
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     "argv", [["--index", "--roots", "README.md"], ["banana", "--index"]]
 )
