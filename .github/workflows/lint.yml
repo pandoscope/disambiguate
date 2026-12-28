@@ -44,6 +44,12 @@ jobs:
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
+      # Here as well as in the commit hook (#427): this job runs with
+      # agentic_precommit `none` too, and the diff below cannot see an
+      # owned term under another file name.
+      - name: No own text for a glossary term the template owns
+        run: python3 scripts/check_shared_glossary.py
+
       - uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
         # uv, its cache, its tools and its Pythons go into directories
         # of the job's own. On a self-hosted runner their defaults are

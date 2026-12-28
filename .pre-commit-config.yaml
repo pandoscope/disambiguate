@@ -166,6 +166,14 @@ repos:
         # orphan a term as surely as a glossary edit can.
         files: '^(docs/glossary/|README\.md$)'
         pass_filenames: false
+      # A shared term's text is the template's (#427): an own text for one,
+      # under its file name or another, fails.
+      - id: shared-glossary
+        name: no own text for a glossary term the template owns
+        entry: python3 scripts/check_shared_glossary.py
+        language: system
+        files: ^docs/glossary/
+        pass_filenames: false
       # Prose reachable from the roots that names a term without linking
       # it, or uses an avoided spelling (#267). .drift-baseline.json
       # grandfathers a repo's findings; a new one fails, and a fixed one
