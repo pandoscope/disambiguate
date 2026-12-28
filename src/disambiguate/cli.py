@@ -130,6 +130,18 @@ def _build_parser() -> argparse.ArgumentParser:
             "over the corpus reachable from the lint roots)."
         ),
     )
+    mode.add_argument(
+        "--index",
+        dest="index_base",
+        metavar="BASE",
+        nargs="?",
+        const=".",
+        help=(
+            "Print one Markdown list item per term, sorted by slug, linking "
+            "its canonical name to its file by a path relative to BASE "
+            "(default: the current directory)."
+        ),
+    )
     parser.add_argument(
         "--write-baseline",
         dest="write_baseline",
