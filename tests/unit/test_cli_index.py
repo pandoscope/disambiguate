@@ -27,7 +27,6 @@ def _index_project(tmp_path: Path) -> Path:
     return tmp_path
 
 
-@pytest.mark.xfail(strict=True)
 def test_index_lists_every_term_linked_and_sorted_by_slug(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -44,7 +43,6 @@ def test_index_lists_every_term_linked_and_sorted_by_slug(
     assert stderr == ""
 
 
-@pytest.mark.xfail(strict=True)
 def test_index_paths_are_relative_to_the_current_directory_by_default(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -55,7 +53,6 @@ def test_index_paths_are_relative_to_the_current_directory_by_default(
     assert capsys.readouterr().out.startswith("- [Decision log](glossary/adr.md)\n")
 
 
-@pytest.mark.xfail(strict=True)
 def test_index_reads_the_glossary_named_by_the_flag(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -68,7 +65,6 @@ def test_index_reads_the_glossary_named_by_the_flag(
     assert capsys.readouterr().out == "- [X](words/x.md)\n"
 
 
-@pytest.mark.xfail(strict=True)
 def test_index_of_a_glossary_without_terms_is_empty(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -80,7 +76,6 @@ def test_index_of_a_glossary_without_terms_is_empty(
     assert capsys.readouterr().out == ""
 
 
-@pytest.mark.xfail(strict=True)
 def test_readme_holding_the_index_reaches_every_term(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

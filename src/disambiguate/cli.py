@@ -1,13 +1,14 @@
 """
 Command-line entry point.
 
-Argparse-driven dispatch with five operating modes:
+Argparse-driven dispatch with these operating modes:
 
 - default: render selected slugs (or whole glossary) using the user's glossary
 - `--from <doc>`: extract slugs from a document, then render
 - `--explain`: render Disambiguate's own bundled glossary, with preamble
 - `--lint`: validate the user's glossary
 - `--drift`: detect prose drifting from the glossary
+- `--index`: list the glossary's terms, each linked to its file
 
 Plus one verb, dispatched before the parser: `prune`, which removes
 terms no file in the repository links.
@@ -43,6 +44,7 @@ from .discovery import (
 from .drift import DriftFinding, run_drift_checks
 from .from_mode import BrokenFromLinkError, extract_slugs
 from .glossary import DuplicateSlugError, Glossary, load_glossary
+from .index import render_index
 from .lint import lint_glossary
 from .logging_config import DEBUG_LEVEL, configure_logging
 from .prune import apply_prune, format_dry_run, plan_prune
@@ -433,6 +435,12 @@ def _run_default(glossary: Glossary, slugs: list[str]) -> int:
     return EXIT_OK
 
 
+def _run_index(glossary: Glossary) -> int:
+    """Print the glossary's terms as a linked list."""
+    print(render_index(glossary), end="")
+    return EXIT_OK
+
+
 def _run_from(glossary: Glossary, from_doc: str) -> int:
     """Extract slugs from a document and resolve them."""
     text = _read_from_doc(from_doc)
@@ -504,6 +512,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             glossary = load_glossary(_user_glossary_path(args.glossary))
             roots = _resolve_lint_roots(args.roots)
             return _run_drift(glossary, roots, args.write_baseline)
+
+        if args.index_base is not None:
+            glossary = load_glossary(_user_glossary_path(args.glossary))
+            return _run_index(glossary)
 
         if args.from_doc is not None:
             glossary = load_glossary(_user_glossary_path(args.glossary))
