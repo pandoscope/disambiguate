@@ -13,22 +13,26 @@ from pathlib import Path
 from .glossary import Glossary
 
 
-def render_index(glossary: Glossary) -> str:
+def render_index(glossary: Glossary, base: Path) -> str:
     """
     Render one Markdown list item per term, sorted by slug.
 
     glossary: the loaded glossary.
+    base: directory the link paths are relative to.
 
     Returns
     -------
     One `- [<canonical name>](<path>)` line per term, each ending in a
-    newline, the path relative to the current directory with `/` as its
-    separator. The empty string for a glossary without terms.
+    newline, the path relative to `base` with `/` as its separator. The
+    empty string for a glossary without terms.
 
     """
+    # The glossary's paths are resolved,
+    # so a base reached through a symlink has to be resolved to share their prefix.
+    real_base = base.resolve()
     lines = []
     for slug in sorted(glossary.terms):
         term = glossary.terms[slug]
-        path = Path(os.path.relpath(term.path)).as_posix()
+        path = Path(os.path.relpath(term.path, real_base)).as_posix()
         lines.append(f"- [{term.canonical_name}]({path})\n")
     return "".join(lines)

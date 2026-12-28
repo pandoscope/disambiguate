@@ -435,9 +435,12 @@ def _run_default(glossary: Glossary, slugs: list[str]) -> int:
     return EXIT_OK
 
 
-def _run_index(glossary: Glossary) -> int:
-    """Print the glossary's terms as a linked list."""
-    print(render_index(glossary), end="")
+def _run_index(glossary: Glossary, base: str) -> int:
+    """Print the glossary's terms, linked by paths relative to `base`."""
+    # DECISION:IFACE — the base is the optional value of `--index`
+    # and defaults to the current directory,
+    # so the output never depends on finding a git repository.
+    print(render_index(glossary, Path(base)), end="")
     return EXIT_OK
 
 
@@ -515,7 +518,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         if args.index_base is not None:
             glossary = load_glossary(_user_glossary_path(args.glossary))
-            return _run_index(glossary)
+            return _run_index(glossary, args.index_base)
 
         if args.from_doc is not None:
             glossary = load_glossary(_user_glossary_path(args.glossary))

@@ -89,7 +89,6 @@ def test_readme_holding_the_index_reaches_every_term(
     assert main(["--lint"]) == 0, capsys.readouterr().err
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     ("cwd", "base", "first_path"),
     [
