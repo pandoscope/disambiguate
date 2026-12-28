@@ -165,3 +165,28 @@ def test_index_refuses_an_argument_that_asks_for_part_of_the_glossary(
     stdout, stderr = capsys.readouterr()
     assert stdout == ""
     assert "--index lists the whole glossary" in stderr
+
+
+@pytest.mark.xfail(strict=True)
+@pytest.mark.parametrize(
+    ("directory", "name", "line"),
+    [
+        ("data types", "Array", "- [Array](docs/glossary/data%20types/array.md)\n"),
+        ("types", "Array [T", "- [Array \\[T](docs/glossary/types/array.md)\n"),
+        ("types", "T] array", "- [T\\] array](docs/glossary/types/array.md)\n"),
+    ],
+)
+def test_index_line_stays_one_link(
+    directory: str,
+    name: str,
+    line: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    glossary = tmp_path / "docs" / "glossary" / directory
+    glossary.mkdir(parents=True)
+    (glossary / "array.md").write_text(f"## {name}\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert main(["--index"]) == 0
+    assert capsys.readouterr().out == line
