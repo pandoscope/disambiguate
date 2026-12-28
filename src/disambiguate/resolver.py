@@ -33,14 +33,17 @@ def _closure(glossary: Glossary, seeds: list[str]) -> set[str]:
 
     Starts from `seeds` (each must be a known slug) and walks the dependency
     graph, returning every slug encountered including the seeds themselves.
-    Raises UnknownSlugError on the first seed not found in the glossary.
+    Raises UnknownSlugError naming every seed not found in the glossary,
+    sorted and without duplicates.
     """
+    unknown = sorted({seed for seed in seeds if seed not in glossary.terms})
+    if unknown:
+        # DECISION:IFACE — A single unknown slug is listed as `['<slug>']` too:
+        # the message has the shape from-mode uses, so both modes read alike.
+        raise UnknownSlugError(f"Unknown slugs: {unknown}")
+
     visited: set[str] = set()
-    stack: list[str] = []
-    for seed in seeds:
-        if seed not in glossary.terms:
-            raise UnknownSlugError(f"Unknown slug: {seed!r}")
-        stack.append(seed)
+    stack = list(seeds)
     while stack:
         slug = stack.pop()
         if slug in visited:
@@ -66,7 +69,8 @@ def resolve(glossary: Glossary, slugs: list[str]) -> list[Term]:
 
     Raises
     ------
-    UnknownSlugError: a requested slug does not exist in the glossary.
+    UnknownSlugError: requested slugs do not exist in the glossary; the
+        message names every one of them.
     CycleError: the dependency graph contains a cycle.
 
     """

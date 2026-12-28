@@ -93,7 +93,6 @@ def test_default_unknown_slug_fails(tmp_path: Path) -> None:
     assert "unknown" in stderr.lower()
 
 
-@pytest.mark.xfail(strict=True)
 def test_default_names_both_unknown_slugs_in_one_error(tmp_path: Path) -> None:
     project = _setup_project(tmp_path)
     code, stdout, stderr = _run(["gizmo", "gadget"], project)
@@ -294,7 +293,6 @@ def test_explain_unknown_phrase_fails_with_normalized_slug(
     assert "no-such-term" in stderr
 
 
-@pytest.mark.xfail(strict=True)
 def test_explain_names_both_unknown_slugs_in_one_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
