@@ -93,6 +93,15 @@ def test_default_unknown_slug_fails(tmp_path: Path) -> None:
     assert "unknown" in stderr.lower()
 
 
+@pytest.mark.xfail(strict=True)
+def test_default_names_both_unknown_slugs_in_one_error(tmp_path: Path) -> None:
+    project = _setup_project(tmp_path)
+    code, stdout, stderr = _run(["gizmo", "gadget"], project)
+    assert code == 1
+    assert stdout == ""
+    assert stderr == "ERROR: Unknown slugs: ['gadget', 'gizmo']\n"
+
+
 def test_default_phrase_argument_resolves_slug(tmp_path: Path) -> None:
     project = _setup_project(tmp_path)
     code, stdout, _ = _run(["Topological Order"], project)
