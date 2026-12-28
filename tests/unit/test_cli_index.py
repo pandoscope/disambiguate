@@ -114,7 +114,6 @@ def test_index_paths_are_relative_to_the_named_base(
     assert capsys.readouterr().out.startswith(f"- [Decision log]({first_path})\n")
 
 
-@pytest.mark.xfail(strict=True)
 def test_index_names_every_file_without_a_canonical_name(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

@@ -13,6 +13,10 @@ from pathlib import Path
 from .glossary import Glossary
 
 
+class MissingCanonicalNameError(Exception):
+    """A term file has no canonical name, so the index cannot name the term."""
+
+
 def render_index(glossary: Glossary, base: Path) -> str:
     """
     Render one Markdown list item per term, sorted by slug.
@@ -26,13 +30,23 @@ def render_index(glossary: Glossary, base: Path) -> str:
     newline, the path relative to `base` with `/` as its separator. The
     empty string for a glossary without terms.
 
+    Raises
+    ------
+    MissingCanonicalNameError: a term has no `## ` heading; the message
+        names every such file.
+
     """
     # The glossary's paths are resolved,
     # so a base reached through a symlink has to be resolved to share their prefix.
     real_base = base.resolve()
+    terms = [glossary.terms[slug] for slug in sorted(glossary.terms)]
+    nameless = [str(term.path) for term in terms if term.canonical_name is None]
+    if nameless:
+        raise MissingCanonicalNameError(
+            f"Term files without a canonical name (a `## ` heading): {nameless}"
+        )
     lines = []
-    for slug in sorted(glossary.terms):
-        term = glossary.terms[slug]
+    for term in terms:
         path = Path(os.path.relpath(term.path, real_base)).as_posix()
         lines.append(f"- [{term.canonical_name}]({path})\n")
     return "".join(lines)
