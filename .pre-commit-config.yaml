@@ -65,6 +65,9 @@ repos:
       # Roots come from the agentic_disambiguate_roots answer: prek has no
       # repo-owned env file to feed DISAMBIGUATE_ROOTS through, so answer
       # data is the only place roots survive `copier update` unpatched.
+      # The lint also starts from AGENTS.md and CLAUDE.md (#457): these
+      # stamped files link shared terms, which the prune therefore keeps.
+      # The entry's `bash -c` part leaves out the one a repo does not have.
       # Identity class (#189): PUSH_BLOCKLIST is `|`-separated values
       # in env, never committed — exactly grep's alternation syntax.
       # An entry may name its placeholder (`value=pb:name`); labels
@@ -160,11 +163,11 @@ repos:
         require_serial: true
       - id: disambiguate-lint
         name: disambiguate --lint
-        entry: uv run disambiguate --lint
+        entry: bash -c 'for arg; do shift; case "$arg" in AGENTS.md|CLAUDE.md) [ -f "$arg" ] || continue;; esac; set -- "$@" "$arg"; done; exec "$@"' -- uv run disambiguate --lint --roots README.md AGENTS.md CLAUDE.md
         language: system
         # The glossary and every lint root (#256): a README edit can
         # orphan a term as surely as a glossary edit can.
-        files: '^(docs/glossary/|README\.md$)'
+        files: '^(docs/glossary/|README\.md$|AGENTS\.md$|CLAUDE\.md$)'
         pass_filenames: false
       # A shared term's text is the template's (#427): an own text for one,
       # under its file name or another, fails.
