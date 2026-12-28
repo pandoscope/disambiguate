@@ -6,7 +6,7 @@ invocation `uvx disambiguate`.
 
 Disambiguate takes a markdown [glossary](glossary.md), follows the
 [dependency](dependency.md) edges between [terms](term.md), and emits the
-selected closure in [topological order](topological-order.md). Three
+selected closure in [topological order](topological-order.md). Its
 operating modes:
 
 - **Default**: render selected slugs (or the whole glossary) through the
@@ -15,6 +15,8 @@ operating modes:
   resolve those — see [from-mode](from-mode.md).
 - **`--lint`**: validate the glossary's structural integrity — see
   [lint](lint.md).
+- **`--index`**: print every term as a list item that links its name to its
+  file.
 
 Plus `--explain`, which always renders Disambiguate's own bundled glossary
 <!-- d10e: ignore[wrong-alias] principal -->

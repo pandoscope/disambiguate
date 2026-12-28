@@ -21,12 +21,13 @@ src/disambiguate/
 ├── mentions.py              # find term-mentions in prose (masked matching)
 ├── suppressions.py          # ignore-hints, config ignores, stale detection
 ├── baseline.py              # checked-in drift-baseline (grandfathering)
-└── drift.py                 # drift-check engine behind --drift
+├── drift.py                 # drift-check engine behind --drift
+└── index.py                 # the linked term list behind --index
 ```
 
 The runtime imports nothing outside the standard library. `argparse`,
 `graphlib`, `pathlib`, `re`, `glob`, `shlex`, `importlib.resources`,
-`logging`. Dev-only tools — `pytest`,
+`logging`, `urllib.parse`. Dev-only tools — `pytest`,
 `mypy`, `ruff` — live under `[dependency-groups].dev`.
 
 ## Pipeline
@@ -59,6 +60,20 @@ is in [from_mode.py](../src/disambiguate/from_mode.py); see
 [from-mode](glossary/from-mode.md). A path of `-` (or no path) reads
 stdin. Glossary-shaped links with broken slugs raise; non-glossary links
 (URLs, image paths, non-`.md`) are silently ignored.
+
+### `--index [BASE]`
+
+Discover → load → one Markdown list item per [term](glossary/term.md),
+sorted by [slug](glossary/slug.md), in
+[index.py](../src/disambiguate/index.py).
+Each links the canonical name to the term file by its path relative to `BASE`,
+the current directory by default.
+Callers write these lines into files,
+so their form stays the same from release to release.
+A term file without a canonical name, or a `BASE` that is no directory,
+exits 1 with nothing on stdout.
+A term argument or `--roots` is a usage error:
+the list is always the whole [glossary](glossary/glossary.md).
 
 ### `--explain [SLUG ...]`
 
