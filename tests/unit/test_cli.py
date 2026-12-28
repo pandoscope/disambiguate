@@ -93,6 +93,14 @@ def test_default_unknown_slug_fails(tmp_path: Path) -> None:
     assert "unknown" in stderr.lower()
 
 
+def test_default_names_both_unknown_slugs_in_one_error(tmp_path: Path) -> None:
+    project = _setup_project(tmp_path)
+    code, stdout, stderr = _run(["gizmo", "gadget"], project)
+    assert code == 1
+    assert stdout == ""
+    assert stderr == "ERROR: Unknown slugs: ['gadget', 'gizmo']\n"
+
+
 def test_default_phrase_argument_resolves_slug(tmp_path: Path) -> None:
     project = _setup_project(tmp_path)
     code, stdout, _ = _run(["Topological Order"], project)
@@ -283,6 +291,17 @@ def test_explain_unknown_phrase_fails_with_normalized_slug(
     code, _, stderr = _run(["--explain", "No Such Term"], project)
     assert code == 1
     assert "no-such-term" in stderr
+
+
+def test_explain_names_both_unknown_slugs_in_one_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = _setup_project(tmp_path)
+    _use_source_bundled_glossary(monkeypatch)
+    code, stdout, stderr = _run(["--explain", "gizmo", "gadget"], project)
+    assert code == 1
+    assert stdout == ""
+    assert stderr == "ERROR: Unknown slugs: ['gadget', 'gizmo']\n"
 
 
 def test_explain_ignores_user_glossary(

@@ -13,6 +13,10 @@ from disambiguate.resolver import (
     resolve,
 )
 
+RESOLVER_ENTRY = (
+    Path(__file__).resolve().parents[2] / "docs" / "glossary" / "resolver.md"
+)
+
 
 def _term(slug: str, deps: list[str]) -> Term:
     body = "## " + slug.title() + "\n\n"
@@ -86,6 +90,25 @@ def test_unknown_slug_raises() -> None:
     with pytest.raises(UnknownSlugError) as info:
         resolve(glossary, ["b"])
     assert "b" in str(info.value)
+
+
+def test_every_unknown_slug_is_named_sorted_and_once() -> None:
+    glossary = _glossary(_term("a", []))
+    with pytest.raises(UnknownSlugError) as info:
+        resolve(glossary, ["gizmo", "a", "gadget", "gizmo"])
+    assert str(info.value) == "Unknown slugs: ['gadget', 'gizmo']"
+
+
+def test_one_unknown_slug_among_known_ones_is_the_only_one_named() -> None:
+    glossary = _glossary(_term("a", ["b"]), _term("b", []), _term("c", []))
+    with pytest.raises(UnknownSlugError) as info:
+        resolve(glossary, ["a", "gizmo", "c"])
+    assert str(info.value) == "Unknown slugs: ['gizmo']"
+
+
+def test_resolver_entry_states_the_error_names_every_unknown_slug() -> None:
+    entry = " ".join(RESOLVER_ENTRY.read_text(encoding="utf-8").split())
+    assert "The error names every unknown slug." in entry
 
 
 def test_cycle_raises() -> None:
