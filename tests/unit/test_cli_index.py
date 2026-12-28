@@ -1,0 +1,94 @@
+"""Tests for `--index`, the glossary's terms as a linked list."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from disambiguate.cli import main
+
+
+def _index_project(tmp_path: Path) -> Path:
+    """
+    A repo whose slug order differs from every other order of its terms.
+
+    By path `banana` precedes `fruit/apple`, by dependency it precedes
+    `apple`, and by canonical name "Decision log" comes last.
+    """
+    (tmp_path / ".git").mkdir()
+    glossary = tmp_path / "docs" / "glossary"
+    (glossary / "fruit").mkdir(parents=True)
+    (glossary / "adr.md").write_text("## Decision log\n", encoding="utf-8")
+    (glossary / "banana.md").write_text("## Banana\n", encoding="utf-8")
+    (glossary / "fruit" / "apple.md").write_text(
+        "## Apple\n\n[banana](../banana.md)\n", encoding="utf-8"
+    )
+    return tmp_path
+
+
+@pytest.mark.xfail(strict=True)
+def test_index_lists_every_term_linked_and_sorted_by_slug(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(_index_project(tmp_path))
+    assert main(["--index"]) == 0
+    stdout, stderr = capsys.readouterr()
+    assert stdout == (
+        "- [Decision log](docs/glossary/adr.md)\n"
+        "- [Apple](docs/glossary/fruit/apple.md)\n"
+        "- [Banana](docs/glossary/banana.md)\n"
+    )
+    assert stderr == ""
+
+
+@pytest.mark.xfail(strict=True)
+def test_index_paths_are_relative_to_the_current_directory_by_default(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(_index_project(tmp_path) / "docs")
+    assert main(["--index"]) == 0
+    assert capsys.readouterr().out.startswith("- [Decision log](glossary/adr.md)\n")
+
+
+@pytest.mark.xfail(strict=True)
+def test_index_reads_the_glossary_named_by_the_flag(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    (tmp_path / "words").mkdir()
+    (tmp_path / "words" / "x.md").write_text("## X\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert main(["--index", "--glossary", "words"]) == 0
+    assert capsys.readouterr().out == "- [X](words/x.md)\n"
+
+
+@pytest.mark.xfail(strict=True)
+def test_index_of_a_glossary_without_terms_is_empty(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    (tmp_path / "docs" / "glossary").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    assert main(["--index"]) == 0
+    assert capsys.readouterr().out == ""
+
+
+@pytest.mark.xfail(strict=True)
+def test_readme_holding_the_index_reaches_every_term(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    project = _index_project(tmp_path)
+    monkeypatch.chdir(project)
+    main(["--index"])
+    index = capsys.readouterr().out
+    (project / "README.md").write_text(f"# Terms\n\n{index}", encoding="utf-8")
+    assert main(["--lint"]) == 0, capsys.readouterr().err
