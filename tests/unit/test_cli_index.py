@@ -167,7 +167,6 @@ def test_index_refuses_an_argument_that_asks_for_part_of_the_glossary(
     assert "--index lists the whole glossary" in stderr
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     ("directory", "name", "line"),
     [
