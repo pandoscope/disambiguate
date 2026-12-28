@@ -88,6 +88,9 @@ lint.ignore = [
 ]
 lint.per-file-ignores."conftest.py" = [ "D100" ]
 lint.per-file-ignores."hatch_build.py" = [ "D" ]
+# The agentic template stamps this script and owns its docstring layout
+# (agentic-engineering-template#485).
+lint.per-file-ignores."scripts/check_shared_glossary.py" = [ "D213", "D413" ]
 lint.per-file-ignores."tests/**/*" = [
   "D100",
   "D101",
