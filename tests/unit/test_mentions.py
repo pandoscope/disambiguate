@@ -50,6 +50,13 @@ def test_an_underscore_next_to_punctuation_is_a_boundary() -> None:
 
 
 @pytest.mark.parametrize(
+    "text", ["«review»", "“review”", "—review", "review…", "review\u00a0"]
+)
+def test_punctuation_and_space_outside_ascii_are_boundaries(text: str) -> None:
+    assert [m.matched for m in find_mentions(text, ["review"])] == ["review"]
+
+
+@pytest.mark.parametrize(
     "text",
     [
         "snake_review",
