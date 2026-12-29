@@ -109,7 +109,6 @@ def test_the_term_mention_entry_states_the_underscore_rule() -> None:
     )
 
 
-@pytest.mark.xfail(strict=True)
 def test_the_term_mention_entry_states_the_letter_or_digit_rule() -> None:
     assert (
         "Every letter or digit counts as a word character too, "
@@ -117,7 +116,6 @@ def test_the_term_mention_entry_states_the_letter_or_digit_rule() -> None:
     )
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     "text",
     ["éreview", "reviewé", "Éreview", "reviewß", "Ωreview", "review٣", "\uff13review"],
@@ -126,7 +124,6 @@ def test_a_letter_or_digit_outside_ascii_is_a_word_character(text: str) -> None:
     assert find_mentions(text, ["review"]) == []
 
 
-@pytest.mark.xfail(strict=True)
 def test_drift_passes_on_a_term_that_ends_an_accented_word(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

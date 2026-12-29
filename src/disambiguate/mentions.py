@@ -6,6 +6,8 @@ avoided-term) in a document's prose. Matching is case-insensitive and
 word-boundaried, where a hyphen counts as a word character: `term` does not
 match inside `unlinked-term`, so a mention of a compound term never doubles
 as a mention of its parts.
+Every letter or digit counts as a word character too, ASCII or not:
+`tour` does not match inside `détour`.
 An underscore with a letter or digit on both sides joins its neighbours too:
 `review` does not match inside `snake_review`.
 Any other underscore is a boundary, so `_review_` mentions `review`.
@@ -43,10 +45,18 @@ _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 # a setext underline from a rule needs lookahead this mask cannot do.
 _ATX_HEADING_RE = re.compile(r"^[ \t]*#{1,6}[ \t].*$", re.MULTILINE)
 
+# A letter or digit of any script.
+#
+# DECISION:SCOPE — the ticket names letters and digits, so a combining mark
+# is neither: an accent written as its own code point still ends a word.
+_LETTER_OR_DIGIT = r"[^\W_]"
+
+# What a variant never matches right beside.
+_WORD_CHARACTER = rf"(?:{_LETTER_OR_DIGIT}|-)"
+
 # The positions just after and just before an underscore that joins one word,
 # which takes a letter or digit on both sides.
 # An underscore with one on a single side is a markdown emphasis delimiter.
-_LETTER_OR_DIGIT = r"[^\W_]"
 _AFTER_JOINING_UNDERSCORE = rf"(?<={_LETTER_OR_DIGIT}_)(?={_LETTER_OR_DIGIT})"
 _BEFORE_JOINING_UNDERSCORE = rf"(?<={_LETTER_OR_DIGIT})(?=_{_LETTER_OR_DIGIT})"
 
@@ -70,7 +80,7 @@ def _variant_pattern(variants: list[str]) -> re.Pattern[str]:
     """
     Compile a case-insensitive pattern matching any of `variants` whole.
 
-    At a boundary, `[A-Za-z0-9-]` are word characters,
+    At a boundary, a letter, a digit and a hyphen are word characters,
     and so is an underscore between two letters or digits.
     A variant therefore never matches inside a larger word,
     hyphenated compound or identifier.
@@ -79,9 +89,9 @@ def _variant_pattern(variants: list[str]) -> re.Pattern[str]:
         re.escape(v) for v in sorted(variants, key=len, reverse=True)
     )
     return re.compile(
-        rf"(?<![A-Za-z0-9-])(?!{_AFTER_JOINING_UNDERSCORE})"
+        rf"(?<!{_WORD_CHARACTER})(?!{_AFTER_JOINING_UNDERSCORE})"
         rf"(?:{alternation})"
-        rf"(?!{_BEFORE_JOINING_UNDERSCORE})(?![A-Za-z0-9-])",
+        rf"(?!{_BEFORE_JOINING_UNDERSCORE})(?!{_WORD_CHARACTER})",
         re.IGNORECASE,
     )
 
