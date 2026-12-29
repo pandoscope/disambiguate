@@ -440,7 +440,26 @@ def _run_default(glossary: Glossary, slugs: list[str]) -> int:
 
 
 def _run_index(glossary: Glossary, base: str) -> int:
-    """Print the glossary's terms, linked by paths relative to `base`."""
+    """
+    Print the glossary's terms, linked by paths relative to `base`.
+
+    glossary: the loaded glossary.
+    base: the value of `--index`.
+
+    Returns
+    -------
+    `EXIT_OK` after printing the list.
+
+    Raises
+    ------
+    IndexBaseNotFoundError: `base` is empty or not an existing directory.
+    MissingCanonicalNameError: a term has no canonical name.
+
+    """
+    # `Path("")` is the current directory,
+    # so an unset variable behind `--index` would pass for `.`.
+    if not base:
+        raise IndexBaseNotFoundError(f"Index base is empty: {base!r}")
     # DECISION:IFACE — the base is the optional value of `--index`
     # and defaults to the current directory,
     # so the output never depends on finding a git repository.

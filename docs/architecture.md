@@ -70,7 +70,7 @@ Each links the canonical name to the term file by its path relative to `BASE`,
 the current directory by default.
 Callers write these lines into files,
 so their form stays the same from release to release.
-A term file without a canonical name, or a `BASE` that is no directory,
+A term file without a canonical name, or a `BASE` that is empty or no directory,
 exits 1 with nothing on stdout.
 A term argument or `--roots` is a usage error:
 the list is always the whole [glossary](glossary/glossary.md).

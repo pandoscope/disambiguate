@@ -94,6 +94,7 @@ def test_readme_holding_the_index_reaches_every_term(
     [
         (".", "docs", "glossary/adr.md"),
         (".", "notes/drafts", "../../docs/glossary/adr.md"),
+        ("docs", ".", "glossary/adr.md"),
         ("docs", "..", "docs/glossary/adr.md"),
         ("docs", "../root-link", "docs/glossary/adr.md"),
     ],
@@ -145,6 +146,18 @@ def test_index_refuses_a_base_that_is_no_directory(
     stdout, stderr = capsys.readouterr()
     assert stdout == ""
     assert base in stderr
+
+
+def test_index_refuses_an_empty_base(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(_index_project(tmp_path) / "docs")
+    assert main(["--index", ""]) == 1
+    stdout, stderr = capsys.readouterr()
+    assert stdout == ""
+    assert "Index base is empty" in stderr
 
 
 @pytest.mark.parametrize(
