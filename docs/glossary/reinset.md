@@ -16,3 +16,6 @@ When an incident in one org shows that a rein is needed,
 the new rein goes into the reinset that every org receives.
 
 _Avoid_: Gauntlet, guardrail set
+
+Avoid the name "harness" too:
+an [LLM harness](llm-harness.md) is the environment that lets a model act, not the reins on it.

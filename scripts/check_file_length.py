@@ -4,14 +4,13 @@ Cap what a source file costs to read, over the files a commit touches.
 
 Tickets #239 and #242.
 
-The cap is an estimated token count — file bytes / 4, rounded up —
-because tokens are what an agent pays for a Read: comments and blank
-lines count, and the language's density stops mattering. Complexity is
-measured independently (ruff carries it for Python); for bash, which
-ruff cannot read, this hook also counts code lines — non-blank,
-non-comment — because a long bash script is a rewrite-in-Python signal
-and a total measure would punish exactly the comments that make bash
-safer.
+The hook caps every file by estimated tokens, and shell, Python and
+the JavaScript family by lines of code as well. Tokens are what an
+agent pays for a Read: comments and blank lines count, and the
+language's density stops mattering. Lines of code are the non-blank,
+non-comment ones, so the comments that make bash safer stay free, and
+a long bash script is a rewrite-in-Python signal. Complexity is
+measured independently (ruff carries it for Python).
 
 A file over a cap fails, naming the path and the measure, unless the
 repo's own `.file-length-allowlist` names it — each entry carrying the

@@ -101,6 +101,8 @@ Live in `.agents/skills/`. Synced using `npx skills update -p -y` — don't edit
 
 **Loading:** Use platform skill tool if available, else read `.agents/skills/<name>/SKILL.md` directly.
 
+**Writing skills:** the `writing-skills` skill is the authority on writing skills.
+
 Each table is sorted alphabetically by skill — keep it sorted when adding entries.
 
 | Skill                    | Trigger                                                                                            |
@@ -114,6 +116,7 @@ Each table is sorted alphabetically by skill — keep it sorted when adding entr
 | `to-spec`                | Turning the current conversation into a spec/PRD and publishing it to the tracker                  |
 | `writing-adrs`           | Recording an architectural decision as an ADR in `docs/adr/`, or when another skill flags one      |
 | `writing-prose`          | Writing, rewriting or reviewing prose in files, comments, commits, tickets or PR bodies            |
+| `writing-skills`         | Writing or editing a skill, deriving a vendor skill, or reviewing a skill diff                     |
 
 Code-specific skills:
 
@@ -129,7 +132,7 @@ Code-specific skills:
 
 ### Skill Environment Variables
 
-- `DECISION_MEMORY_URL` — FULL git URL of the decision-memory repo the `grilling` skill records decisions to. A full URL rather than an owner/repo slug, so the hosting stays swappable. Recording requires this env var in the [LLM agent](docs/glossary/llm-agent.md)'s execution environment; the recorder and the skill read exactly this name (shared contract — renaming either side breaks recording silently). Never hardcode, commit, or echo the value into artifacts. Unset → grilling still works, skips recording, and says so. Where to set it: local sessions → shell profile / user-level agent settings; remote or cloud sessions → the environment's configuration; CI → a repository secret. `scripts/doctor.sh` warns when it's unset and checks reachability when set.
+- `DECISION_MEMORY_URL` — FULL git URL of the decision-memory repo the `grilling` skill records decisions to. A full URL rather than an owner/repo slug, so the hosting stays swappable. Recording requires this env var in the [LLM agent](docs/glossary/llm-agent.md)'s execution environment; the recorder and the skill read exactly this name (shared contract — renaming either side breaks recording silently). Never hardcode, commit, or echo the value into artifacts. Unset → `grilling` states `store mode: none` before first question; principal decides: go on without store, or set it. Where to set it: local sessions → shell profile / user-level agent settings; remote or cloud sessions → the environment's configuration; CI → a repository secret. `scripts/doctor.sh` warns when it's unset and checks reachability when set.
 
   To record, use the recorder in the decision-memory repo — clone it fresh per session and run the copy that arrives with it, which operates on its own checkout:
 

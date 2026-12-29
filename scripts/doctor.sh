@@ -106,7 +106,7 @@ fi
 decision_memory_failed=false
 echo
 if [[ -z "${DECISION_MEMORY_URL:-}" ]]; then
-    echo "⚠ DECISION_MEMORY_URL — unset; grilling skill skips decision recording. Set it (full git URL) in your shell profile (local), the environment config (remote sessions), or a CI secret."
+    echo "⚠ DECISION_MEMORY_URL — unset; the grilling skill states 'store mode: none' before its first question, and the principal decides whether to go on without a store. Set it (full git URL) in your shell profile (local), the environment config (remote sessions), or a CI secret."
 elif GIT_TERMINAL_PROMPT=0 git ls-remote "$DECISION_MEMORY_URL" >/dev/null 2>&1; then
     echo "✓ DECISION_MEMORY_URL (reachable)"
     pass=$((pass + 1))

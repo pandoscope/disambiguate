@@ -1,0 +1,101 @@
+{
+  "template": "pandoscope/agentic-engineering-template",
+  "terms": {
+    "agent-session": {
+      "name": "Agent session",
+      "sha256": "13ed2e461b3928680037ace15614e6d3591a963b809c4bb574cab44ded25a274"
+    },
+    "decision-memory": {
+      "name": "Decision-memory",
+      "sha256": "eaded5a8ecc1f10931af984bd00769e9aff6a39c82b98f0641ccda34e4c3089a"
+    },
+    "decision-record": {
+      "name": "Decision record",
+      "sha256": "0233e63d0c10ed18fa2ef9b09f48233eeb7090529ea2ca3263f34a2d79b44653"
+    },
+    "disposition-file": {
+      "name": "Disposition file",
+      "sha256": "3606c7b7476507ca279520264d44cf4afe054bf222232455bf0d9b4bf1355f77"
+    },
+    "evidence-memory": {
+      "name": "Evidence-memory",
+      "sha256": "083cff4dad61b47bcfcffb884d434b0956bd6bb4a07045daa224268773bdf9b8"
+    },
+    "grilling": {
+      "name": "Grilling",
+      "sha256": "7f3f4926d7f6a923c74efd891f86486064c2664a3d4565ad775652b1ab4b36aa"
+    },
+    "large-language-model": {
+      "name": "Large language model",
+      "sha256": "43a920555e26f88fb15557e7756f658be5f6ab1be27a16f4987bc0dd2f536897"
+    },
+    "llm-agent": {
+      "name": "LLM agent",
+      "sha256": "46861dcac2f246d62da01f87a4e5d5d158875770e310f6493f26a57d0355a7b2"
+    },
+    "llm-harness": {
+      "name": "LLM harness",
+      "sha256": "7c86ceffbfafdd7c5a7b78dc46c1589648f0b728607c3559a2d125b4f55f936f"
+    },
+    "memory-repo": {
+      "name": "Memory repo",
+      "sha256": "9ae5f35a0d9d57d19a1836c7fce25723870699b0fa860f1e3b57ea7de0b62bf6"
+    },
+    "org": {
+      "name": "Org",
+      "sha256": "4b717b792f8b7c112d6508a7f98662d2dbdf901333ce07ba7ad5b516708a1b7f"
+    },
+    "org-genome": {
+      "name": "Org genome",
+      "sha256": "db3bbde7750d3bfd5fd94d0b9d03b6de8eacbbf2bdfd089fc59a70aeef9bfa5a"
+    },
+    "pando": {
+      "name": "Pando",
+      "sha256": "d3f8ee015328efff2f2482935a0b2f73dc9fd64b192805d7ad25f4b0b29eb34b"
+    },
+    "pando-driver": {
+      "name": "Pando driver",
+      "sha256": "98006bdac8a841eb79d2a957e0b845a8e4495d6fd9266f30ef60a51d3377ef89"
+    },
+    "pando-worker": {
+      "name": "Pando worker",
+      "sha256": "2279a70d6dc50852f659dbc66f97e9f09a48fb219d09574d4443cf9d38a762e9"
+    },
+    "pandoscope": {
+      "name": "Pandoscope",
+      "sha256": "af600e72ff080f4cc6fd89d866bb82a6b9be1166b883ad187abc8583a2b9623a"
+    },
+    "pandoscope-template": {
+      "name": "Pandoscope template",
+      "sha256": "fd8ac782338dc5c0eb901f22257ed99dbc9d4763e19b72d2ae7cab4492fee544"
+    },
+    "pandoscope-tool": {
+      "name": "Pandoscope tool",
+      "sha256": "2d52037ac5c99c59ce6630ec914f473cdcc58268eedf3403571949f0be4df42f"
+    },
+    "preference-set": {
+      "name": "Preference set",
+      "sha256": "504a5b227abf7190194cdf9a6ede73ebca10da1500dc59f73ec45e4383051188"
+    },
+    "principal": {
+      "name": "Principal",
+      "sha256": "dc5a3d3975e1214ad96ad04f9c1833c84060b8e3267ae7f32ebac8d94740f517"
+    },
+    "record-contract": {
+      "name": "Record contract",
+      "sha256": "896f97cc18d0693e48744c4e4535b5b34e7eb058ac7e064243eb108e63c0ffb6"
+    },
+    "reinset": {
+      "name": "Reinset",
+      "sha256": "20df718863e1eae8670112ab035bcda30e45ff2fde4a67aa41fb926457abcb59"
+    },
+    "session-memory": {
+      "name": "Session-memory",
+      "sha256": "f3822690dc128f041eafcac52edf2034bb627ae7c8c895bf0fe61693e6a623ad"
+    },
+    "template-stamp": {
+      "name": "Template stamp",
+      "sha256": "fc2ea446251a74e579b6fec42662bb2d7b2ed4c85fe44cdfd4cd086cf298050d"
+    }
+  }
+}
