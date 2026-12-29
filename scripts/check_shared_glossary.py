@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Fail when a repository carries its own text for a term the template owns.
+"""
+Fail when a repository carries its own text for a term the template owns.
 
 A glossary article exists once, in the template's
 `template/docs/glossary/` (AET#427). A stamped repository carries the
@@ -31,7 +32,8 @@ def normalized(name: str) -> str:
 
 
 def term_name(text: str) -> str:
-    """The name of the term that `text` defines, as disambiguate reads it.
+    """
+    The name of the term that `text` defines, as disambiguate reads it.
 
     That is the first H2, whatever headings stand above it. The pattern
     mirrors `_H2_RE` in disambiguate's `src/disambiguate/parser.py`,
@@ -39,13 +41,15 @@ def term_name(text: str) -> str:
 
     Returns:
         The heading's text, or "" when the file has no H2.
+
     """
     match = re.search(r"^##\s+(?P<name>.+?)\s*$", text, re.MULTILINE)
     return match.group("name") if match else ""
 
 
 def owned_slug(path: Path, text: str, terms: dict[str, dict[str, str]]) -> str | None:
-    """The owned term that the glossary file at `path` defines.
+    """
+    The owned term that the glossary file at `path` defines.
 
     Args:
         path: the file, relative to the repository's root.
@@ -55,6 +59,7 @@ def owned_slug(path: Path, text: str, terms: dict[str, dict[str, str]]) -> str |
     Returns:
         The term's slug, matched by the file's name or by its first H2, or
         None when the term is the repository's own.
+
     """
     defined = {normalized(path.stem), normalized(term_name(text))}
     for slug, term in terms.items():
@@ -64,7 +69,8 @@ def owned_slug(path: Path, text: str, terms: dict[str, dict[str, str]]) -> str |
 
 
 def violations(terms: dict[str, dict[str, str]]) -> list[str]:
-    """One line per glossary file that holds an own text of an owned term.
+    """
+    One line per glossary file that holds an own text of an owned term.
 
     Args:
         terms: the manifest's terms, from slug to name and hash.
@@ -72,6 +78,7 @@ def violations(terms: dict[str, dict[str, str]]) -> list[str]:
     Returns:
         The lines in path order; empty when the repository defines no
         owned term, which includes a repository without a glossary.
+
     """
     found = []
     for path in sorted(GLOSSARY.rglob("*.md")):
@@ -92,13 +99,15 @@ def violations(terms: dict[str, dict[str, str]]) -> list[str]:
 
 
 def main() -> int:
-    """Check docs/glossary/ of the current directory.
+    """
+    Check docs/glossary/ of the current directory.
 
     Returns:
         0 when the repository defines no term the template owns, 1 otherwise.
 
     Raises:
         FileNotFoundError: the manifest is missing beside this script.
+
     """
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     found = violations(manifest["terms"])

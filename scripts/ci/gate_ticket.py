@@ -10,27 +10,26 @@ import os
 import re
 
 from gate_api import fetch, paginate
+from gate_automated import automated_skip
 
 
 # `#123` or `owner/repo#123`.
 REF = r"(?:[\w.-]+/[\w.-]+)?#\d+"
 
 
-def ticket_violations(body, branch, labels, author, config):
-    """Violations of the reference rules, and whether the escape held.
+def ticket_violations(body, branch, config):
+    """Violations of the reference rules, one sentence each.
 
     The allow-list is exact ALL CAPS: the gate recognizes only the
     canonical forms, and separately REJECTS any of the forge's native
     closing keywords in any other casing — a `resolves #5` in prose
     would close the ticket on merge without the gate ever auditing it,
     which is the false-accept this deny scan exists for. The only
-    escape is the `automated` label on a bot-authored PR: an agent
-    doing manual work cannot honestly hold either half.
+    escape is the bots' skip (`gate_automated.automated_skip`), which
+    `run_ticket` asks for first.
     """
     allowed = config["allowed"]
     native = {word.lower() for word in config["github_native"]}
-    if "automated" in labels and str(author).endswith("[bot]"):
-        return [], True
 
     problems = []
     text = body or ""
@@ -67,7 +66,7 @@ def ticket_violations(body, branch, labels, author, config):
                 f"the branch names ticket {number} but the body never "
                 f"references #{number} with a canonical keyword"
             )
-    return problems, False
+    return problems
 
 
 def closing_refs(body, config, repo):
@@ -172,29 +171,22 @@ def live_pr(payload, token):
 def run_ticket():
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as handle:
         event = json.load(handle)
-    pr = live_pr(event["pull_request"], os.environ.get("GH_TOKEN"))
+    repo = os.environ["GITHUB_REPOSITORY"]
+    token = os.environ.get("GH_TOKEN")
+    pr = live_pr(event["pull_request"], token)
     config = reference_config()
-    problems, escaped = ticket_violations(
-        pr.get("body"),
-        pr["head"]["ref"],
-        [label["name"] for label in pr.get("labels", [])],
-        pr["user"]["login"],
-        config,
-    )
-    if escaped:
-        print("automated escape: bot-authored PR carries the automated label.")
+    skipped, ended = automated_skip(repo, pr, token)
+    if skipped:
+        print("automated escape: every commit of this labelled PR is the bot's own.")
         return 0
+    problems = ticket_violations(pr.get("body"), pr["head"]["ref"], config)
+    if problems and ended:
+        problems.insert(0, ended)
     for problem in problems:
         print(f"::error::{problem}")
     if not problems:
         print("Ticket references are canonical.")
-    warn_premature_close(
-        pr.get("body"),
-        config,
-        os.environ["GITHUB_REPOSITORY"],
-        pr["number"],
-        os.environ.get("GH_TOKEN"),
-    )
+    warn_premature_close(pr.get("body"), config, repo, pr["number"], token)
     return 1 if problems else 0
 
 

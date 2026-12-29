@@ -6,6 +6,7 @@ import json
 import os
 
 from gate_api import paginate
+from gate_automated import automated_skip
 from gate_ticket import live_pr
 
 
@@ -27,14 +28,10 @@ def latest_reviews(reviews):
     return current
 
 
-def approval_violations(reviews, approvers, author, labels, head_sha):
-    """Why the PR lacks a current human approval, and whether the
-    escape held.
+def approval_violations(reviews, approvers, author, head_sha):
+    """Why the PR lacks a current human approval, one sentence each.
 
     The pass conditions, in order:
-    - `automated` label on a bot-authored PR — the same escape as the
-      ticket gate, so release and template-update PRs do not wait on a
-      human click (#187 records this as a deliberate hole).
     - the PR's AUTHOR is an allowlisted approver — an author cannot
       approve their own PR, and authorship is approval by the same
       party.
@@ -45,10 +42,8 @@ def approval_violations(reviews, approvers, author, labels, head_sha):
     A CHANGES_REQUESTED from an approver is named explicitly — it is
     not merely "no approval", it is a standing objection.
     """
-    if "automated" in labels and str(author).endswith("[bot]"):
-        return [], True
     if author in approvers:
-        return [], False
+        return []
 
     problems = []
     stale = []
@@ -58,7 +53,7 @@ def approval_violations(reviews, approvers, author, labels, head_sha):
         state = review.get("state")
         if state == "APPROVED":
             if review.get("commit_id") == head_sha:
-                return [], False
+                return []
             stale.append(
                 f"approval by {user} is stale — it approved "
                 f"{str(review.get('commit_id'))[:7]}, the head is now "
@@ -75,7 +70,7 @@ def approval_violations(reviews, approvers, author, labels, head_sha):
             f"({'/'.join(sorted(approvers)) or 'none configured'}) — "
             "an approver clicks Approve, or authors the PR"
         )
-    return problems, False
+    return problems
 
 
 def approvers_config():
@@ -95,25 +90,39 @@ def approvers_config():
     return approvers
 
 
+def approval_problems(repo, pr, token):
+    """Why `pr` may not merge without a further approval, one sentence
+    each; an empty list when a current approval covers its head, or when
+    it needs none.
+
+    `pr` is the pull request as `GET /pulls/{n}` returns it. A bot's
+    maintenance PR passes by the skip it shares with the ticket gate
+    (`gate_automated.automated_skip`), so release and template-update PRs
+    do not wait on a human click (#187 records this as a deliberate
+    hole). Where another account's commit ended the skip, the first
+    problem names it. Prints why a pull request passes.
+    """
+    skipped, ended = automated_skip(repo, pr, token)
+    if skipped:
+        print("automated escape: every commit of this labelled PR is the bot's own.")
+        return []
+    reviews = paginate(f"/repos/{repo}/pulls/{pr['number']}/reviews", token)
+    problems = approval_violations(
+        reviews, approvers_config(), pr["user"]["login"], pr["head"]["sha"]
+    )
+    if problems and ended:
+        problems.insert(0, ended)
+    if not problems:
+        print("A current human approval covers this head.")
+    return problems
+
+
 def run_approval():
     token = os.environ["GH_TOKEN"]
-    repo = os.environ["GITHUB_REPOSITORY"]
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as handle:
         event = json.load(handle)
     pr = live_pr(event["pull_request"], token)
-    reviews = paginate(f"/repos/{repo}/pulls/{pr['number']}/reviews", token)
-    problems, escaped = approval_violations(
-        reviews,
-        approvers_config(),
-        pr["user"]["login"],
-        [label["name"] for label in pr.get("labels", [])],
-        pr["head"]["sha"],
-    )
-    if escaped:
-        print("automated escape: bot-authored PR carries the automated label.")
-        return 0
+    problems = approval_problems(os.environ["GITHUB_REPOSITORY"], pr, token)
     for problem in problems:
         print(f"::error::{problem}")
-    if not problems:
-        print("A current human approval covers this head.")
     return 1 if problems else 0
