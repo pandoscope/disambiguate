@@ -190,6 +190,15 @@ def test_index_refuses_an_argument_that_asks_for_part_of_the_glossary(
         ("types", "T\\\\] array", "- [T\\\\\\] array](docs/glossary/types/array.md)\n"),
         ("types", "C:\\", "- [C:\\\\](docs/glossary/types/array.md)\n"),
         ("types", "C:\\\\", "- [C:\\\\](docs/glossary/types/array.md)\n"),
+        (
+            "types",
+            "The `argv[0]` value",
+            "- [The `argv[0]` value](docs/glossary/types/array.md)\n",
+        ),
+        ("types", "``a`]b``", "- [``a`]b``](docs/glossary/types/array.md)\n"),
+        ("types", "`a` ] `b`", "- [`a` \\] `b`](docs/glossary/types/array.md)\n"),
+        ("types", "``a] `", "- [``a\\] `](docs/glossary/types/array.md)\n"),
+        ("types", "\\`a]`", "- [\\`a\\]`](docs/glossary/types/array.md)\n"),
     ],
 )
 def test_index_line_stays_one_link(

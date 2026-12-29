@@ -15,9 +15,12 @@ from urllib.parse import quote
 from .glossary import Glossary, Term
 
 # What decides where the text of a link ends, read from the left as Markdown does,
-# so that a backslash claims the character after it before that character counts.
+# so that a backslash or a code span claims its characters before they count.
+# A run of backticks opens a code span only if a run of the same length closes it.
 _NAME_PART_RE = re.compile(
     r"(?P<escape>\\.)"
+    r"|(?P<code_span>(?P<ticks>`+)(?!`).*?(?<!`)(?P=ticks)(?!`))"
+    r"|(?P<literal_ticks>`+)"
     r"|(?P<bracket>[\[\]])"
     r"|(?P<last_backslash>\\\Z)"
 )
@@ -81,7 +84,7 @@ def _index_line(term: Term, base: Path) -> str:
 
     """
     # DECISION:IFACE — callers write these lines into files, so their form is fixed.
-    # A bare `]` in a name or a space in a path would end the link early,
+    # A bare `]` outside a code span or a space in a path would end the link early,
     # hence the escaping and the percent-encoding.
     name = _link_text(str(term.canonical_name))
     path = quote(Path(os.path.relpath(term.path, base)).as_posix())
@@ -97,7 +100,8 @@ def _link_text(name: str) -> str:
     Returns
     -------
     `name` with a backslash before each square bracket that no backslash
-    escapes, and with a last backslash that escapes nothing doubled.
+    escapes and no code span holds, and with a last backslash that escapes
+    nothing doubled.
 
     """
     return _NAME_PART_RE.sub(_link_text_part, name)
