@@ -186,6 +186,10 @@ def test_index_refuses_an_argument_that_asks_for_part_of_the_glossary(
         ("data types", "Array", "- [Array](docs/glossary/data%20types/array.md)\n"),
         ("types", "Array [T", "- [Array \\[T](docs/glossary/types/array.md)\n"),
         ("types", "T] array", "- [T\\] array](docs/glossary/types/array.md)\n"),
+        ("types", "T\\] array", "- [T\\] array](docs/glossary/types/array.md)\n"),
+        ("types", "T\\\\] array", "- [T\\\\\\] array](docs/glossary/types/array.md)\n"),
+        ("types", "C:\\", "- [C:\\\\](docs/glossary/types/array.md)\n"),
+        ("types", "C:\\\\", "- [C:\\\\](docs/glossary/types/array.md)\n"),
     ],
 )
 def test_index_line_stays_one_link(

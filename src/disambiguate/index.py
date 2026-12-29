@@ -8,10 +8,19 @@ line format stays the same from release to release.
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from urllib.parse import quote
 
 from .glossary import Glossary, Term
+
+# What decides where the text of a link ends, read from the left as Markdown does,
+# so that a backslash claims the character after it before that character counts.
+_NAME_PART_RE = re.compile(
+    r"(?P<escape>\\.)"
+    r"|(?P<bracket>[\[\]])"
+    r"|(?P<last_backslash>\\\Z)"
+)
 
 
 class MissingCanonicalNameError(Exception):
@@ -33,8 +42,8 @@ def render_index(glossary: Glossary, base: Path) -> str:
     -------
     One `- [<canonical name>](<path>)` line per term, each ending in a
     newline, the path relative to `base` with `/` as its separator. The
-    empty string for a glossary without terms. Square brackets in a name
-    are backslash-escaped and the path is percent-encoded.
+    empty string for a glossary without terms. A name is written as
+    `_link_text` returns it and the path is percent-encoded.
 
     Raises
     ------
@@ -74,6 +83,38 @@ def _index_line(term: Term, base: Path) -> str:
     # DECISION:IFACE — callers write these lines into files, so their form is fixed.
     # A bare `]` in a name or a space in a path would end the link early,
     # hence the escaping and the percent-encoding.
-    name = str(term.canonical_name).replace("[", "\\[").replace("]", "\\]")
+    name = _link_text(str(term.canonical_name))
     path = quote(Path(os.path.relpath(term.path, base)).as_posix())
     return f"- [{name}]({path})\n"
+
+
+def _link_text(name: str) -> str:
+    """
+    Write a name as the text of a link that renders like the name's heading.
+
+    name: the canonical name, in the Markdown of its heading.
+
+    Returns
+    -------
+    `name` with a backslash before each square bracket that no backslash
+    escapes, and with a last backslash that escapes nothing doubled.
+
+    """
+    return _NAME_PART_RE.sub(_link_text_part, name)
+
+
+def _link_text_part(part: re.Match[str]) -> str:
+    """
+    Return the text that one match of `_NAME_PART_RE` stands for in a link.
+
+    part: the match.
+
+    Returns
+    -------
+    The matched text, behind a backslash for a bare bracket or a last
+    backslash.
+
+    """
+    if part["bracket"] or part["last_backslash"]:
+        return "\\" + part[0]
+    return part[0]
