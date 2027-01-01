@@ -71,6 +71,7 @@ def test_h2_outside_a_code_block_is_the_canonical_name(text: str, name: str) -> 
         "```\n~~~\n## Example\n```\n",
         "```\n```python\n## Example\n```\n",
         "```\n## Example\n",
+        "Write:\n\n    ## Example\n",
     ],
     ids=[
         "backtick-fence",
@@ -81,6 +82,7 @@ def test_h2_outside_a_code_block_is_the_canonical_name(text: str, name: str) -> 
         "other-fence-inside",
         "fence-with-info-inside",
         "fence-left-open",
+        "indented-code-block",
     ],
 )
 def test_h2_inside_a_code_block_gives_no_canonical_name(text: str) -> None:
