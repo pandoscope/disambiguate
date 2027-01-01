@@ -52,6 +52,7 @@ uvx disambiguate --from notes.md       # extract glossary-shaped links from a do
 uvx disambiguate --explain             # render Disambiguate's own bundled spec
 uvx disambiguate --lint                # validate the glossary
 uvx disambiguate --drift               # detect prose drifting from the glossary
+uvx disambiguate --index               # print every term as a linked list
 uvx disambiguate prune                 # remove terms no file links
 ```
 
@@ -86,6 +87,13 @@ a stable [rule-code](docs/glossary/rule-code.md); false positives are
 silenced precisely with [ignore-hints](docs/glossary/ignore-hint.md), and
 already-drifted repos adopt incrementally through a checked-in
 [drift-baseline](docs/glossary/drift-baseline.md).
+
+`--index` prints one Markdown list item for each term, sorted by slug.
+Each item links the name of the term to its file.
+The list serves a document that has to link every term,
+such as a README that is a [lint](docs/glossary/lint.md) root.
+The paths are relative to the current directory,
+or to the directory named after the flag.
 
 For the architectural map, see [docs/architecture.md](docs/architecture.md).
 For the rules on writing entries, see

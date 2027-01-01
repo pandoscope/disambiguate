@@ -1,13 +1,14 @@
 """
 Command-line entry point.
 
-Argparse-driven dispatch with five operating modes:
+Argparse-driven dispatch with these operating modes:
 
 - default: render selected slugs (or whole glossary) using the user's glossary
 - `--from <doc>`: extract slugs from a document, then render
 - `--explain`: render Disambiguate's own bundled glossary, with preamble
 - `--lint`: validate the user's glossary
 - `--drift`: detect prose drifting from the glossary
+- `--index`: list the glossary's terms, each linked to its file
 
 Plus one verb, dispatched before the parser: `prune`, which removes
 terms no file in the repository links.
@@ -43,6 +44,11 @@ from .discovery import (
 from .drift import DriftFinding, run_drift_checks
 from .from_mode import BrokenFromLinkError, extract_slugs
 from .glossary import DuplicateSlugError, Glossary, load_glossary
+from .index import (
+    IndexBaseNotFoundError,
+    MissingCanonicalNameError,
+    render_index,
+)
 from .lint import lint_glossary
 from .logging_config import DEBUG_LEVEL, configure_logging
 from .prune import apply_prune, format_dry_run, plan_prune
@@ -128,6 +134,18 @@ def _build_parser() -> argparse.ArgumentParser:
         help=(
             "Detect prose drifting from the glossary (fatal drift-checks "
             "over the corpus reachable from the lint roots)."
+        ),
+    )
+    mode.add_argument(
+        "--index",
+        dest="index_base",
+        metavar="BASE",
+        nargs="?",
+        const=".",
+        help=(
+            "Print one Markdown list item per term, sorted by slug, linking "
+            "its canonical name to its file by a path relative to BASE "
+            "(default: the current directory)."
         ),
     )
     parser.add_argument(
@@ -421,6 +439,34 @@ def _run_default(glossary: Glossary, slugs: list[str]) -> int:
     return EXIT_OK
 
 
+def _run_index(glossary: Glossary, base: str) -> int:
+    """
+    Print the glossary's terms, linked by paths relative to `base`.
+
+    glossary: the loaded glossary.
+    base: the value of `--index`.
+
+    Returns
+    -------
+    `EXIT_OK` after printing the list.
+
+    Raises
+    ------
+    IndexBaseNotFoundError: `base` is empty or not an existing directory.
+    MissingCanonicalNameError: a term has no canonical name.
+
+    """
+    # `Path("")` is the current directory,
+    # so an unset variable behind `--index` would pass for `.`.
+    if not base:
+        raise IndexBaseNotFoundError(f"Index base is empty: {base!r}")
+    # DECISION:IFACE — the base is the optional value of `--index`
+    # and defaults to the current directory,
+    # so the output never depends on finding a git repository.
+    print(render_index(glossary, Path(base)), end="")
+    return EXIT_OK
+
+
 def _run_from(glossary: Glossary, from_doc: str) -> int:
     """Extract slugs from a document and resolve them."""
     text = _read_from_doc(from_doc)
@@ -477,6 +523,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.write_baseline and not args.drift:
         parser.error("--write-baseline requires --drift")
+    if args.index_base is not None:
+        # DECISION:SCOPE — `--roots` does not filter the index (#102 leaves this open).
+        # The index goes into a root so that the root reaches every term.
+        # Filtered by that root, it could list only the terms reached already.
+        # `--roots` or a term is an error rather than ignored,
+        # so no caller takes the whole list for a part of it.
+        if args.roots is not None:
+            parser.error("--index lists the whole glossary and takes no --roots")
+        if args.slugs:
+            parser.error(
+                f"--index lists the whole glossary and takes no terms: {args.slugs}"
+            )
     effective_level = configure_logging(args.verbose)
 
     try:
@@ -493,6 +551,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             roots = _resolve_lint_roots(args.roots)
             return _run_drift(glossary, roots, args.write_baseline)
 
+        if args.index_base is not None:
+            glossary = load_glossary(_user_glossary_path(args.glossary))
+            return _run_index(glossary, args.index_base)
+
         if args.from_doc is not None:
             glossary = load_glossary(_user_glossary_path(args.glossary))
             return _run_from(glossary, args.from_doc)
@@ -508,6 +570,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         RepoRootNotFoundError,
         RootFileMissingError,
         FileNotFoundError,
+        MissingCanonicalNameError,
+        IndexBaseNotFoundError,
     ) as e:
         # Tracebacks would be noise here. With -vv we re-raise to let the
         # debugger / shell see the full traceback.
