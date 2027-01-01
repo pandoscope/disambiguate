@@ -9,7 +9,7 @@
  * out ViewModel fields, they never derive wording from the raw session.
  */
 
-import type { GrillingSession, DecisionQuestion, AnswerState } from "./decision-context.ts";
+import type { GrillingSession, DecisionQuestion, AnswerState, PreferenceRef } from "./decision-context.ts";
 
 /**
  * Lexicographic weights for an ordered list of n items: rank i gets
@@ -34,6 +34,8 @@ export interface SessionViewModel {
   title: string;
   /** Questions in order. */
   questions: QuestionViewModel[];
+  /** The topics still to come, in order; empty when none are left. */
+  agenda: string[];
   /** How to answer, including the correction affordance and shorthand. */
   answerHint: string;
 }
@@ -116,20 +118,30 @@ export interface LineageView {
   footnotes: {
     marker: number;
     anchorId: string;
+    /** The rule's id: what the session cites and a disconfirmation names. */
     name: string;
+    /** The rule as the reader sees it: `id: text`. */
+    label: string;
     rank: number;
     weightPct: number;
     disposition?: string;
     /** Promotion-doc URL, when the session records one for this rule. */
     url?: string;
   }[];
-  /** Rules considered but not matched by any option (e.g. set aside). */
-  rules: { name: string; disposition: string }[];
+  /**
+   * Rules considered but not matched by any option (e.g. set aside):
+   * id, display label as in the footnotes, and disposition.
+   */
+  rules: { name: string; label: string; disposition: string }[];
 }
 
 /** Display of a recorded answer. */
 export interface AnsweredView {
-  /** Ruling line, e.g. "S1Q1A3: DuckDB, we already embed it elsewhere". */
+  /**
+   * Ruling line, e.g. "S1Q1A3: DuckDB, we already embed it elsewhere",
+   * or "S1Q2A2: Separate npm package — amended: pin the version —
+   * because other skills need the renderer too".
+   */
   line: string;
   /** Confirmed rejection reasons, one line each, prefixed "Rejected:". */
   rejected: string[];
@@ -148,8 +160,9 @@ export function buildViewModel(session: GrillingSession): SessionViewModel {
   return {
     title: `Grilling S${session.session}`,
     questions: session.questions.map((q) => buildQuestion(q, session.session, session.preferences ?? [], session.preferenceDocs ?? {})),
+    agenda: session.agenda ?? [],
     answerHint:
-      'Reply in chat with the answer id ("S1Q2A1" or just "1"), or "N, but actually because …" ("N, BAB …") to accept an option while overriding its stated reason. In the artifact page: click your answers, then use "Copy answers as JSON" and paste the result into chat.',
+      'Reply in chat with the answer id ("S1Q2A1" or just "1"), or "N, but actually because …" ("N, BAB …") to accept an option while overriding its stated reason. In the artifact page: click your answers, then use "Copy new answers" and paste the result into chat; "Copy whole session" copies every answer.',
   };
 }
 
@@ -158,12 +171,19 @@ export function buildViewModel(session: GrillingSession): SessionViewModel {
  *
  * @param q - The question.
  * @param session - The session number (for the S«s»Q«q» id).
- * @param preferences - The session's ordered preference names.
- * @param preferenceDocs - Promotion-doc URLs per preference name.
+ * @param preferenceRefs - The session's ordered preference set.
+ * @param preferenceDocs - Promotion-doc URLs per preference id.
  * @returns The question view model.
  */
-function buildQuestion(q: DecisionQuestion, session: number, preferences: string[], preferenceDocs: Record<string, string>): QuestionViewModel {
+function buildQuestion(
+  q: DecisionQuestion,
+  session: number,
+  preferenceRefs: PreferenceRef[],
+  preferenceDocs: Record<string, string>,
+): QuestionViewModel {
   const id = `S${session}Q${q.seq}`;
+  const preferences = preferenceRefs.map((ref) => ref.id);
+  const labelOf = (name: string) => ruleLabel(preferenceRefs.find((ref) => ref.id === name)!);
   const weights = lexicographicWeights(preferences.length);
   const topWeight = weights[0] ?? 1;
 
@@ -178,6 +198,7 @@ function buildQuestion(q: DecisionQuestion, session: number, preferences: string
       marker: i + 1,
       anchorId: `${id}-pref-${i + 1}`,
       name,
+      label: labelOf(name),
       rank,
       weightPct: Math.round(weights[rank - 1] * 100),
       disposition: q.lineage.rulesConsidered.find((r) => r.name === name)?.disposition,
@@ -270,11 +291,21 @@ function buildQuestion(q: DecisionQuestion, session: number, preferences: string
       footnotes,
       rules: q.lineage.rulesConsidered
         .filter((rule) => !matchedNames.includes(rule.name))
-        .map((rule) => ({ name: rule.name, disposition: rule.disposition })),
+        .map((rule) => ({ name: rule.name, label: labelOf(rule.name), disposition: rule.disposition })),
     },
     candidateReasons: q.options.flatMap((option, i) => (option.ifClause ? [{ slot: `A${i + 1}`, reason: option.ifClause }] : [])),
     answered: q.answer ? buildAnswered(q.answer, id, options) : undefined,
   };
+}
+
+/**
+ * A cited rule as the reader sees it: the store's line form `id: text`.
+ *
+ * @param ref - One entry of the session's preference set.
+ * @returns The display label.
+ */
+function ruleLabel(ref: PreferenceRef): string {
+  return `${ref.id}: ${ref.rule}`;
 }
 
 /**
@@ -292,9 +323,11 @@ function buildAnswered(answer: AnswerState, id: string, options: OptionView[]): 
   }
   const chosen = options[answer.chosen - 1];
   const ruling = chosen.freeText && answer.freeText ? answer.freeText : chosen.label;
+  const amendment = answer.amendment ? ` — amended: ${answer.amendment}` : "";
+  const because = answer.chosenBecause ? ` — because ${answer.chosenBecause}` : "";
   const correction = answer.correction ? ` — but actually because ${answer.correction}` : "";
   return {
-    line: `${id}${chosen.id}: ${ruling}${correction}`,
+    line: `${id}${chosen.id}: ${ruling}${amendment}${because}${correction}`,
     rejected: (answer.rejectionReasons ?? []).map((reason) => `Rejected: ${reason}`),
     disconfirmed,
   };

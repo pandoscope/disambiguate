@@ -8,6 +8,7 @@ in [format.md](format.md); field contract in
 ## What each answer says
 
 Answer state per question: `chosen` (slot id), `freeText`,
+`chosenBecause`, `amendment`,
 `rejectionReasons`, `correction`, `disconfirmedPreferences`, `skipped`.
 Read them as typed events, not as a preference score:
 
@@ -24,17 +25,41 @@ Read them as typed events, not as a preference score:
 - **Correction** ("N, but actually because …") — the option is accepted
   and its stated reason replaced. The highest-signal event: prediction
   right, model wrong. Never read as a plain hit.
+- **Amendment** (the page's amend field, or "N, but …" that changes what the option does rather than why) —
+  the option is chosen, and what it entails changes.
+  On the prediction slot it is an amended hit:
+  the prediction picked the right option, but not all of what it entails.
+  On any other slot the miss stands, with its amendment.
 - **Skipped** — no ruling. Not a miss, not a hit, and not evidence
   either way.
 - **`disconfirmedPreferences`** — rules the decider says do not apply
   here. Neither win nor loss; recorded distinctly so a rule is not
   punished for being cited where it was irrelevant.
 
-Choosing a listed option confirms that option's if-clause as the
-operative rejection reason — recorded verbatim, never inferred. The
-non-chosen options' if-clauses are recorded presumed-false, and
-confirmed in one line only when the record would otherwise be
-ambiguous.
+The choice alone confirms no reason.
+The chosen option's if-clause becomes the ruling's reason only when the decider ticks it as `chosenBecause`;
+a listed option chosen without that tick is a silent pick.
+The non-chosen options' if-clauses are recorded presumed-false unless ticked as `rejectionReasons`,
+and confirmed in one line only when the record would otherwise be ambiguous.
+
+`chosenBecause` is the chosen option's if-clause, ticked by the decider as why they chose it:
+the ruling's reason, stated rather than presumed.
+`rejectionReasons` are the other options' if-clauses, ticked as why the other options lost.
+The two never mix: the page offers the chosen option's if-clause only as `chosenBecause`,
+and the renderer refuses it among the rejection reasons.
+
+## A paste from the page
+
+The page's "Copy new answers" carries only the answers new or changed since the last copy;
+"Copy whole session" carries every answer.
+Both paste as `{"session": N, "answers": {"S«s»Q«q»": {…}}}`,
+where `"answer": "A2"` is `chosen: 2` and every other key is the answer state field of its name.
+Merge a paste into the session JSON:
+each entry replaces that question's answer,
+and questions the paste does not name keep their answers.
+An empty entry `{}` clears that question's answer:
+the decider took back an answer they had copied, so remove it and the question is open again.
+An entry for a question answered before is a revisit.
 
 ## Prediction vs recommendation
 
@@ -53,6 +78,9 @@ smell — grilling gone soft, or an echo chamber — not success. Cold
 misses score nothing against the preference model (there was none):
 they are judgment calibration, and the best seeds for new rules.
 Near-ties are never counted as misses.
+Amended hits are a stream of their own in the hit rates:
+never a plain hit, never a miss,
+and no confirmation of the rules that drove the prediction: only plain hits confirm rules.
 
 ## Scores
 

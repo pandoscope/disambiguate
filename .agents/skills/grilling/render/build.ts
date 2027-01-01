@@ -1,5 +1,6 @@
 /**
- * Template build: compiles the client renderer (page.ts + view-model.ts)
+ * Template build: compiles the client renderer (page.ts + view-model.ts
+ * + answers.ts)
  * with tsc and inlines it into template.src.html, producing template.html.
  *
  * Usage:
@@ -7,14 +8,18 @@
  *
  * template.html is committed (artifact pages must be self-contained, so
  * the script has to be inline); this build is its declared, mechanical
- * update path. Run it after changing page.ts, view-model.ts, or
+ * update path. Run it after changing page.ts, view-model.ts, answers.ts, or
  * template.src.html.
  *
  * DECISION:ARCH — the browser script is "bundled" by compiling with tsc
- * (already in the toolchain, hermetic) and concatenating the two known
+ * (already in the toolchain, hermetic) and concatenating the three known
  * modules with their import/export statements stripped, instead of adding
  * a bundler dependency fetched over the network. Acceptable because the
- * client graph is fixed at two files; revisit if it grows.
+ * client graph is fixed at three files; revisit if it grows.
+ *
+ * DECISION:ARCH — the compiled script drops its comments
+ * (--removeComments): the comments live in the sources, and with them
+ * template.html outgrows the repo's per-file token cap.
  */
 
 import { execFileSync } from "node:child_process";
@@ -42,13 +47,17 @@ function compileClientScript(): string {
         "--lib", "es2021,dom",
         "--rewriteRelativeImportExtensions",
         "--strict",
+        "--removeComments",
         "--outDir", outDir,
       ],
-      { encoding: "utf8" },
+      // cwd away from the repo root:
+      // a tsconfig.json there makes tsc 6 refuse a file list on the command line (TS5112).
+      { encoding: "utf8", cwd: outDir },
     );
     // Emitted order matters only for declarations page.ts uses at load
-    // time; view-model.js must precede page.js in the concatenation.
-    const script = ["view-model.js", "page.js"]
+    // time; view-model.js and answers.js must precede page.js in the
+    // concatenation.
+    const script = ["view-model.js", "answers.js", "page.js"]
       .map((name) => stripModuleSyntax(readFileSync(join(outDir, name), "utf8"), name))
       .join("\n");
     return `(() => {\n"use strict";\n${script}\n})();`;
@@ -84,10 +93,13 @@ const placeholder = "/*__PAGE_JS__*/";
 if (!src.includes(placeholder)) {
   throw new Error(`template.src.html is missing the ${placeholder} placeholder`);
 }
+// The doctype comes first, before the banner:
+// the artifact service refuses a page whose first line is a comment.
 const banner = [
+  "<!DOCTYPE html>",
   "<!--",
   "  GENERATED FILE - do not edit.",
-  "  Source: template.src.html + page.ts + view-model.ts.",
+  "  Source: template.src.html + page.ts + view-model.ts + answers.ts.",
   "  Rebuild: make grilling-template (runs build.ts in this directory).",
   "-->",
   "",

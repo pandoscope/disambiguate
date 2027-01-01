@@ -27,17 +27,43 @@ export interface GrillingSession {
    * The active preference set considered this session, in preference-file
    * order — earlier entries rank higher. Ranks turn into scoring weights
    * via rank-order-centroid (see view-model.ts). Required whenever any
-   * option matches a preference.
+   * option matches a preference. Every other field names a rule by its
+   * id: `matches`, `lineage.rulesConsidered[].name`,
+   * `disconfirmedPreferences` and the keys of `preferenceDocs`.
    */
-  preferences?: string[];
+  preferences?: PreferenceRef[];
   /**
-   * Promotion docs per preference: maps a preference name (an entry of
+   * Promotion docs per preference: maps a preference id (of an entry of
    * `preferences`) to the URL of the doc that promoted it (e.g. its
    * proposal file in the decision-memory repo). Not deducible from the
    * preference line itself — looked up when the set is injected and
    * recorded here explicitly. Lineage footnotes link it when present.
    */
   preferenceDocs?: Record<string, string>;
+  /**
+   * The topics not yet asked, one line each, in the order they come.
+   * A topic leaves the agenda when it is asked as a question; the agent
+   * may reorder, add or drop topics as answers open or close branches.
+   */
+  agenda?: string[];
+}
+
+/**
+ * One rule of the active preference set, as `resolve-store.sh preferences`
+ * emits it from the store's `preferences.txt`.
+ */
+export interface PreferenceRef {
+  /**
+   * The rule's id in the store. A citation names the rule by it, and
+   * check.sh compares it against the store's ids.
+   */
+  id: string;
+  /**
+   * The rule's text as injected, for the reader: the lineage shows every
+   * rule as `id: text`. Required, and never compared, so a rule the store
+   * rewords after the session still resolves by its id.
+   */
+  rule: string;
 }
 
 /** One decision put to the user, with full provenance and answer state. */
@@ -136,7 +162,7 @@ export interface Lineage {
 
 /** One preference rule weighed while forming the recommendation. */
 export interface ConsideredRule {
-  /** Rule name as it appears in the active preference set. */
+  /** The rule's id, as an entry of the session's `preferences` carries it. */
   name: string;
   /** Why the rule matched or was set aside for this decision. */
   disposition: string;
@@ -157,6 +183,18 @@ export interface AnswerState {
    * selections — several may apply), recorded verbatim.
    */
   rejectionReasons?: string[];
+  /**
+   * The chosen option's if-clause, confirmed as why it was chosen —
+   * the ruling's reason, kept apart from the other options'
+   * `rejectionReasons`.
+   */
+  chosenBecause?: string;
+  /**
+   * The chosen listed option, accepted with a change to what it
+   * entails ("A1, but use `--patch`"). Overrides content, where
+   * `correction` overrides the reason.
+   */
+  amendment?: string;
   /**
    * Correction affordance ("N, but actually because …" / "N, BAB …"):
    * the chosen option accepted, its stated if-clause overridden by this
@@ -183,7 +221,7 @@ export interface AnswerState {
  */
 export function validateGrillingSession(value: unknown): GrillingSession {
   const session = requireRecord(value, "grilling session");
-  requireKnownKeys(session, ["version", "session", "questions", "preferences", "preferenceDocs"], "grilling session");
+  requireKnownKeys(session, ["version", "session", "questions", "preferences", "preferenceDocs", "agenda"], "grilling session");
   if (session.version !== 2) {
     throw new Error(`version must be 2, got: ${JSON.stringify(session.version)}`);
   }
@@ -196,9 +234,7 @@ export function validateGrillingSession(value: unknown): GrillingSession {
     if (!Array.isArray(session.preferences) || session.preferences.length === 0) {
       throw new Error(`preferences must be a non-empty array when present, got: ${JSON.stringify(session.preferences)}`);
     }
-    session.preferences.forEach((name, i) => requireNonEmptyString(name, `preferences[${i}]`));
-    preferences = session.preferences as string[];
-    requireUnique(preferences, "preferences");
+    preferences = validatePreferences(session.preferences);
   }
   if (session.preferenceDocs !== undefined) {
     const docs = requireRecord(session.preferenceDocs, "preferenceDocs");
@@ -209,6 +245,18 @@ export function validateGrillingSession(value: unknown): GrillingSession {
       requireNonEmptyString(url, `preferenceDocs[${JSON.stringify(name)}]`);
     }
   }
+  if (session.agenda !== undefined) {
+    if (!Array.isArray(session.agenda)) {
+      throw new Error(`agenda must be an array of topics, got: ${JSON.stringify(session.agenda)}`);
+    }
+    session.agenda.forEach((topic, i) => {
+      requireNonEmptyString(topic, `agenda[${i}]`);
+      if (/[\r\n]/.test(topic as string)) {
+        throw new Error(`agenda[${i}] must be one line per topic, got: ${JSON.stringify(topic)}`);
+      }
+    });
+    requireUnique(session.agenda as string[], "agenda");
+  }
   session.questions.forEach((question, i) => {
     const q = validateQuestion(question, `questions[${i}]`, preferences);
     // Contiguity subsumes uniqueness: seqs are exactly 1..N in order, so
@@ -218,6 +266,56 @@ export function validateGrillingSession(value: unknown): GrillingSession {
     }
   });
   return value as GrillingSession;
+}
+
+/**
+ * Validate the session's preference set and return its rule ids.
+ *
+ * DECISION:IFACE — a session citing rules by their text (the shape before
+ * the store's rule ids) is refused with ONE message that names the format
+ * and the conversion, not a failure per citation; the schema version
+ * stays 2, since a session without preferences reads the same in both.
+ *
+ * @param entries - The session's `preferences` array, non-empty.
+ * DECISION:IFACE — a preference without its text (pandoscope/skills#379)
+ * is refused with ONE message that names every such preference and the
+ * injection that gives the text, since the lineage shows every rule as
+ * `id: text` and a bare id leaves the reader without the rule.
+ *
+ * @returns The rule ids, in preference-file order.
+ * @throws Error naming the plain-text format and its conversion when any
+ *   entry is a string; naming the preferences without text and the
+ *   injection when any lacks its text; otherwise naming the offending
+ *   entry and field.
+ */
+function validatePreferences(entries: unknown[]): string[] {
+  const plain = entries.find((entry) => typeof entry === "string");
+  if (plain !== undefined) {
+    throw new Error(
+      `preferences cites rules as plain text, the session format before rule ids (got: ${JSON.stringify(plain)}). ` +
+        "Convert it: replace preferences with the output of `resolve-store.sh preferences`, which lists each rule as " +
+        '{"id": …, "rule": …}, then write each rule\'s id wherever the session names that rule: ' +
+        "options[].matches, lineage.rulesConsidered[].name, answer.disconfirmedPreferences and the keys of preferenceDocs.",
+    );
+  }
+  const ids = entries.map((entry, i) => {
+    const ref = requireRecord(entry, `preferences[${i}]`);
+    requireKnownKeys(ref, ["id", "rule"], `preferences[${i}]`);
+    requireNonEmptyString(ref.id, `preferences[${i}].id`);
+    if (ref.rule !== undefined) requireNonEmptyString(ref.rule, `preferences[${i}].rule`);
+    return ref.id as string;
+  });
+  const textless = ids.filter((_, i) => (entries[i] as Record<string, unknown>).rule === undefined);
+  if (textless.length > 0) {
+    throw new Error(
+      `preferences carries no text for ${textless.map((id) => JSON.stringify(id)).join(", ")}: ` +
+        "every preference needs its rule text, since the lineage shows each rule as `id: text`. " +
+        "Inject the text: replace preferences with the output of `resolve-store.sh preferences`, " +
+        'which lists each rule as {"id": …, "rule": …}.',
+    );
+  }
+  requireUnique(ids, "preferences");
+  return ids;
 }
 
 /**
@@ -303,7 +401,7 @@ function validateQuestion(value: unknown, path: string, preferences: string[]): 
     requireNonEmptyString(nearTie.differsOn, `${path}.nearTie.differsOn`);
   }
 
-  if (q.answer !== undefined) validateAnswer(q.answer, options.length, `${path}.answer`, preferences);
+  if (q.answer !== undefined) validateAnswer(q.answer, options, `${path}.answer`, preferences);
   return value as DecisionQuestion;
 }
 
@@ -311,16 +409,20 @@ function validateQuestion(value: unknown, path: string, preferences: string[]): 
  * Validate one answer state.
  *
  * @param value - Untyped answer entry.
- * @param listedCount - Number of listed options (free-text slot is
- *   listedCount + 1).
+ * @param options - The question's listed options (the free-text slot is
+ *   options.length + 1).
  * @param path - Field path for error messages.
  * @param preferences - The session's ordered preference names.
  * @throws Error naming the offending field and value.
  */
-function validateAnswer(value: unknown, listedCount: number, path: string, preferences: string[]): void {
+function validateAnswer(value: unknown, options: DecisionOption[], path: string, preferences: string[]): void {
   const answer = requireRecord(value, path);
-  requireKnownKeys(answer, ["chosen", "freeText", "rejectionReasons", "correction", "skipped", "disconfirmedPreferences"], path);
-  const freeTextSlot = listedCount + 1;
+  requireKnownKeys(
+    answer,
+    ["chosen", "freeText", "chosenBecause", "amendment", "rejectionReasons", "correction", "skipped", "disconfirmedPreferences"],
+    path,
+  );
+  const freeTextSlot = options.length + 1;
   if (answer.chosen !== undefined) {
     if (typeof answer.chosen !== "number" || !Number.isInteger(answer.chosen) || answer.chosen < 1 || answer.chosen > freeTextSlot) {
       throw new Error(`${path}.chosen must be a slot number 1-${freeTextSlot}, got: ${JSON.stringify(answer.chosen)}`);
@@ -333,7 +435,7 @@ function validateAnswer(value: unknown, listedCount: number, path: string, prefe
     throw new Error(`${path} must either choose a slot or be skipped, got: ${JSON.stringify(answer)}`);
   }
   if (answer.skipped === true) {
-    for (const excluded of ["chosen", "freeText", "rejectionReasons", "correction"]) {
+    for (const excluded of ["chosen", "freeText", "chosenBecause", "amendment", "rejectionReasons", "correction"]) {
       if (answer[excluded] !== undefined) {
         throw new Error(`${path} is skipped but carries ${excluded} — a skipped answer records no choice`);
       }
@@ -346,12 +448,33 @@ function validateAnswer(value: unknown, listedCount: number, path: string, prefe
     throw new Error(`${path}.freeText belongs only to the free-text slot (${freeTextSlot}), but slot ${answer.chosen} was chosen`);
   }
   if (answer.freeText !== undefined) requireNonEmptyString(answer.freeText, `${path}.freeText`);
+  const chosenOption = typeof answer.chosen === "number" && answer.chosen !== freeTextSlot ? options[answer.chosen - 1] : undefined;
+  if (answer.chosenBecause !== undefined) {
+    // The chosen option's if-clause, confirmed: a different reason is a
+    // correction, and the free-text slot has no if-clause to confirm.
+    if (chosenOption === undefined || answer.chosenBecause !== chosenOption.ifClause) {
+      throw new Error(
+        `${path}.chosenBecause must be the chosen option's if-clause (${JSON.stringify(chosenOption?.ifClause)}), got: ${JSON.stringify(answer.chosenBecause)}`,
+      );
+    }
+  }
+  if (answer.amendment !== undefined) {
+    if (chosenOption === undefined) {
+      throw new Error(`${path}.amendment belongs to a chosen listed option, but the answer chose slot ${JSON.stringify(answer.chosen)}`);
+    }
+    requireNonEmptyString(answer.amendment, `${path}.amendment`);
+  }
   if (answer.correction !== undefined) requireNonEmptyString(answer.correction, `${path}.correction`);
   if (answer.rejectionReasons !== undefined) {
     if (!Array.isArray(answer.rejectionReasons)) {
       throw new Error(`${path}.rejectionReasons must be an array, got: ${JSON.stringify(answer.rejectionReasons)}`);
     }
     answer.rejectionReasons.forEach((reason, i) => requireNonEmptyString(reason, `${path}.rejectionReasons[${i}]`));
+    if (chosenOption?.ifClause !== undefined && answer.rejectionReasons.includes(chosenOption.ifClause)) {
+      throw new Error(
+        `${path}.rejectionReasons carries the chosen option's own if-clause ${JSON.stringify(chosenOption.ifClause)} — that is why it was chosen (chosenBecause), not why another lost`,
+      );
+    }
   }
   if (answer.disconfirmedPreferences !== undefined) {
     if (!Array.isArray(answer.disconfirmedPreferences)) {
