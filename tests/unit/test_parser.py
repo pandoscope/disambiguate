@@ -92,6 +92,23 @@ def test_h2_after_a_code_block_that_holds_one_is_the_canonical_name() -> None:
     assert parsed.canonical_name == "Real"
 
 
+@pytest.mark.parametrize(
+    ("heading", "name"),
+    [
+        ("## F#", "F#"),
+        ("## C# and F#", "C# and F#"),
+        ("## Ticket #1", "Ticket #1"),
+        ("## Before ## after", "Before ## after"),
+        ("## Escaped \\#", "Escaped \\#"),
+    ],
+)
+def test_a_hash_that_belongs_to_the_heading_stays_in_the_name(
+    heading: str,
+    name: str,
+) -> None:
+    assert parse_term_text("foo", f"{heading}\n").canonical_name == name
+
+
 def test_extracts_markdown_link_basenames() -> None:
     text = "## Foo\n\nSee [bar](bar.md) and [baz](path/to/baz.md).\n"
     parsed = parse_term_text("foo", text)
