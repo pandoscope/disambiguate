@@ -59,6 +59,9 @@ _INLINE_CODE_RE = re.compile(r"(?P<ticks>`+)(?!`).*?(?P=ticks)")
 
 # A line that is a second-level heading:
 # `##`, then its text after a space or tab, if any.
+# `term_name` in scripts/check_shared_glossary.py, a template-owned file,
+# copies how a heading names a term. This module is the authority;
+# agentic-engineering-template#505 brings the copy up to date.
 _H2_RE = re.compile(r"^##(?:[ \t](?P<content>.*))?$")
 
 # The run of `#` that may close a heading. A space or tab separates it from
