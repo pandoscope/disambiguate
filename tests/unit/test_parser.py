@@ -60,6 +60,40 @@ def test_h2_outside_a_code_block_is_the_canonical_name(text: str, name: str) -> 
     assert parse_term_text("foo", text).canonical_name == name
 
 
+@pytest.mark.xfail(strict=True)
+@pytest.mark.parametrize(
+    "text",
+    [
+        "```markdown\n## Example\n```\n",
+        "~~~\n## Example\n~~~\n",
+        "  ```\n## Example\n  ```\n",
+        "```\n## Example\n````\n",
+        "````\n```\n## Example\n```\n````\n",
+        "```\n~~~\n## Example\n```\n",
+        "```\n```python\n## Example\n```\n",
+        "```\n## Example\n",
+    ],
+    ids=[
+        "backtick-fence",
+        "tilde-fence",
+        "indented-fence",
+        "longer-closing-fence",
+        "shorter-fence-inside",
+        "other-fence-inside",
+        "fence-with-info-inside",
+        "fence-left-open",
+    ],
+)
+def test_h2_inside_a_code_block_gives_no_canonical_name(text: str) -> None:
+    assert parse_term_text("foo", text).canonical_name is None
+
+
+@pytest.mark.xfail(strict=True)
+def test_h2_after_a_code_block_that_holds_one_is_the_canonical_name() -> None:
+    parsed = parse_term_text("foo", "```\n## Example\n```\n\n## Real\n")
+    assert parsed.canonical_name == "Real"
+
+
 def test_extracts_markdown_link_basenames() -> None:
     text = "## Foo\n\nSee [bar](bar.md) and [baz](path/to/baz.md).\n"
     parsed = parse_term_text("foo", text)
