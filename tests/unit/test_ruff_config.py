@@ -4,8 +4,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[2]
 
 # One violation each of B904, D103, S603 and S607.
@@ -41,14 +39,12 @@ def ruff_check(*arguments: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-@pytest.mark.xfail(strict=True)
 def test_ruff_check_passes_on_the_whole_tree() -> None:
     result = ruff_check(".")
 
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-@pytest.mark.xfail(strict=True)
 def test_ruff_check_skips_the_python_files_in_scripts_ci_alone() -> None:
     listing = subprocess.run(
         ["git", "ls-files", "*.py"],  # noqa: S607 - git comes from PATH
