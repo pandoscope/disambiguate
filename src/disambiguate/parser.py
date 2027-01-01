@@ -54,7 +54,9 @@ _FENCED_CODE_RE = re.compile(
 # fenced blocks handle that.
 _INLINE_CODE_RE = re.compile(r"(?P<ticks>`+)(?!`).*?(?P=ticks)")
 
-_H2_RE = re.compile(r"^##\s+(?P<name>.+?)\s*$", re.MULTILINE)
+# A second-level heading: `##`, then its text after a space or tab, if any.
+# The text stays on the heading's line.
+_H2_RE = re.compile(r"^##(?:[ \t](?P<content>.*))?$", re.MULTILINE)
 
 # The `d10e` annotation surface: an HTML comment carrying a
 # comma-separated list of annotations for the term it sits in. Invisible
@@ -111,11 +113,26 @@ def _strip_code(text: str) -> str:
 
 
 def _extract_canonical_name(text: str) -> str | None:
-    """Return the text of the first H2 heading, or None if no H2 is present."""
+    """
+    Return the text of the first H2 heading.
+
+    text: raw markdown contents.
+
+    Returns
+    -------
+    The heading's text without the surrounding whitespace;
+    None when there is no H2 heading or the first one is empty.
+
+    DECISION:SCOPE — the first H2 heading names the term,
+    so an empty one leaves the term without a name
+    and no later heading stands in for it.
+
+    """
     match = _H2_RE.search(text)
     if match is None:
         return None
-    return match.group("name").strip()
+    name = (match.group("content") or "").strip()
+    return name or None
 
 
 def _is_url(path: str) -> bool:

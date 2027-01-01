@@ -30,7 +30,6 @@ def test_missing_h2_returns_none_canonical() -> None:
     assert parsed.canonical_name is None
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     "text",
     [
@@ -43,7 +42,6 @@ def test_empty_h2_gives_no_canonical_name(text: str) -> None:
     assert parse_term_text("foo", text).canonical_name is None
 
 
-@pytest.mark.xfail(strict=True)
 def test_empty_first_h2_is_not_replaced_by_a_later_h2() -> None:
     parsed = parse_term_text("foo", "##\n\nbody\n\n## Later\n")
     assert parsed.canonical_name is None
