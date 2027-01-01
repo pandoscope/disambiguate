@@ -16,10 +16,10 @@ Naming: question `S«s»Q«q»`, answer `S«s»Q«q»A«n»`.
 
 ## Steps
 
-1. `resolve-store.sh path` — locates store harness already cloned. Resolve, never clone. Exits non-zero naming its own fix when store is unnamed, unresolved or absent; unnamed → say so out loud and record nothing (silent skip is indistinguishable from successful record). Store URL lives in environment only — never hardcoded, never echoed into artifacts.
-2. `resolve-store.sh unmerged` — any records → refuse to open session until principal merges previous one, per [recording.md](recording.md).
-3. `resolve-store.sh preferences` — emits active set as JSON array for session's `preferences`: copied, never retyped. Inject that set ONLY, never decision history.
-4. Author every decision point as session JSON — whole session so far, answers included. Contract: `render/decision-context.ts` beside this file; semantics: [format.md](format.md). NEVER hand-format a question; renderer appends free-text slot itself.
+1. `resolve-store.sh mode` — state its report to the principal before the first question: the store mode, what is recorded where, whether unmerged records block. Exit 3 (mode none, or recording blocked) → principal decides: go on, fix the configuration, or clear the backlog. Wait for that ruling. Backlog: principal may override one session at a time by the principal's sentence in chat → `resolve-store.sh mode --override "<sentence>"`, word for word; session then records at once, on its own branch from `main`. Resolve the store, never clone it. Store URL lives in environment only — never hardcoded, never echoed into artifacts.
+2. Unmerged backlog and principal goes on without the override → this session's records wait until the backlog merges, per [recording.md](recording.md). Store named but its clone does not resolve and principal goes on → mode none. Mode none → no records, no `preferences`, every prediction cold.
+3. Mode repo: `resolve-store.sh preferences` — emits active set as JSON array of `{"id", "rule"}` for session's `preferences`: copied, never retyped. Each rule's text is required: lineage shows every rule as `id: text`. Cite each rule by its rule id everywhere else in session. Inject that set ONLY, never decision history.
+4. Author every decision point as session JSON — whole session so far, answers included. Keep `agenda` current: topics not yet asked, one line each; topic leaves it when asked. Contract: `render/decision-context.ts` beside this file; semantics: [format.md](format.md). NEVER hand-format a question; renderer appends free-text slot itself.
 5. Render both user-facing forms — validation failure names offending field; fix JSON, re-run:
 
    ```bash
@@ -27,9 +27,16 @@ Naming: question `S«s»Q«q»`, answer `S«s»Q«q»A«n»`.
    ```
 
 6. Publish `session.html` as artifact, redeploying same URL as session grows; unavailable → print `session.md` into chat verbatim — never as file attachment, never as timed dialog (dialogs close while user still typing).
-7. Answers arrive as page's copied JSON pasted into chat, or as chat replies: answer id ("S1Q2A1" or "1"), correction via "N, but actually because …" — shorthand "N, BAB …". No live page-to-agent channel yet (pandoscope/skills#139). What answers mean: [reading.md](reading.md). Follow-ups: append new questions plus answers received, re-render; user may revisit earlier answers.
-8. Session end: record every ruling to store, embed rejection reasons in session's target artifact, per [recording.md](recording.md).
-9. `check.sh <session.json>` — re-validates session, verifies citations are verbatim store lines, fails while records stay unmerged, prints residue to verify by hand.
+7. Answers arrive as page's copied JSON pasted into chat, or as chat replies: answer id ("S1Q2A1" or "1"), correction via "N, but actually because …" — shorthand "N, BAB …". Paste carries only answers new or changed since the last copy (whole session when principal copies it) — merge into session JSON per [reading.md](reading.md). No live page-to-agent channel yet (pandoscope/skills#139). What answers mean: [reading.md](reading.md). Follow-ups: append new questions plus answers received, re-render; user may revisit earlier answers.
+8. Session end, mode repo — five steps in order, per [recording.md](recording.md#session-end):
+   - **Record**: record every ruling on a branch from `main`; open the session's pull request. Principal went on over an unmerged backlog without the override → keep session JSON, records wait until the backlog merges, then record.
+   - **Extract** in one sub-agent: it runs the store's extraction skill on the session's branch and sees the records, never the conversation. It records nothing; you extract nothing. The sub-agent commits only: it pushes nothing and writes no description, and you tell it so. The session pushes the sub-agent's commits, without asking the principal, and writes the pull request description from the `pref-extract:` commit body, per [recording.md](recording.md#session-end).
+   - **Ask** the candidates as ordinary grilling questions, in a session of their own with its own number, per [promoting.md](promoting.md).
+   - **Promote**: one `pref-promote:` commit per promoted rule, on the session's pull request.
+   - **Wait** for the principal's approving review. Never merge.
+
+   Every mode: put output of `render.ts <session.json> --ticket` into session's target artifact, per [recording.md](recording.md).
+9. `check.sh <session.json> [--override "<sentence>"]` — re-validates session, verifies every cited rule id is in store, fails while records stay unmerged unless the principal's override is passed, prints residue to verify by hand.
 
 ## Question rules
 
@@ -38,8 +45,9 @@ Naming: question `S«s»Q«q»`, answer `S«s»Q«q»A«n»`.
 - If-clause = when option beats recommendation. Add "why not recommended" only when it differs from negated if-clause.
 - Near-ties MUST be marked; never fabricate weaknesses for close calls, and never score them as misses.
 - Correction ("N, but actually because …", shorthand "N, BAB …") accepts option, overrides its stated reason — highest-signal event; flag in record.
+- Amendment accepts option, changes what it entails — on slot 1 an amended hit, counted apart from plain hits.
 - Drill down with ONE follow-up (2-3 ranked guesses + free text) only when free-text answer leaves rejection reasons unstated. Guesses count as predictions.
 
 ## Non-goals
 
-No automatic preference-rule acceptance — human in loop always. No embedding/RAG tooling. No upstream sync.
+No preference rule enters the active set without the principal's approving review. No embedding/RAG tooling. No upstream sync.

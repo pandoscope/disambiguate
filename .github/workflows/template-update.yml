@@ -219,6 +219,15 @@ jobs:
           # the same PR. The script leaves an existing file alone.
           bash scripts/ci/drift_baseline.sh || true
 
+          # The update reinstalls the skills by a migration of the
+          # template (#328), under --skip-tasks too. What it could not
+          # install, the pull request names. The file stays empty when
+          # every skill matches. A store has no lock and no check.
+          if [ -f skills-lock.json ]; then
+            python3 scripts/check_skills_lock.py \
+              > "$RUNNER_TEMP/stale-skills.txt" 2>&1 || true
+          fi
+
           new_ref="$(awk '$1 == "_commit:" {print $2}' "$answers_file")"
           {
             echo "old_ref=$old_ref"
@@ -318,6 +327,16 @@ jobs:
             echo
             echo "If CI is red, the update hit merge conflicts — resolve copier's inline conflict markers on this branch."
             echo
+            if [ -s "$RUNNER_TEMP/stale-skills.txt" ]; then
+              echo "## Stale skills"
+              echo
+              echo "The skills installer did not bring every skill to \`skills-lock.json\`. The drift check fails until someone runs \`npx skills@1.7.6 experimental_install --frozen-lockfile --force\` on this branch and commits what it changes."
+              echo
+              echo '```text'
+              cat "$RUNNER_TEMP/stale-skills.txt"
+              echo '```'
+              echo
+            fi
             echo "## Template changelog ($NEW_REF)"
             echo
             echo "$changelog"

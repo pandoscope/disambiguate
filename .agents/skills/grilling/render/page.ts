@@ -3,9 +3,11 @@
  * pre-built template: reads the injected grilling-session JSON from the
  * data script tag and builds the interactive DOM from the view model —
  * next/previous navigation across questions, clickable answers whose
- * state persists while navigating, rejection-reason checkboxes, a
- * free-text box, a skip control, and a copy-answers-as-JSON export the
- * user pastes back into chat (and into decision memory).
+ * state persists while navigating, the chosen option's reason apart from
+ * the others' rejection reasons, an amend field, a free-text box, a skip
+ * control, the agenda still to come, and a JSON export of the answers new
+ * since the last copy (or of the whole session) that the user pastes back
+ * into chat (and into decision memory).
  *
  * Compiled and inlined into template.html by build.ts — the template is
  * static; data arrives only as JSON, never as concatenated HTML.
@@ -13,6 +15,8 @@
 
 import { buildViewModel } from "./view-model.ts";
 import type { QuestionViewModel } from "./view-model.ts";
+import { reasonPrompts, exportAnswer, answersSince } from "./answers.ts";
+import type { ExportedAnswers } from "./answers.ts";
 import type { GrillingSession, AnswerState } from "./decision-context.ts";
 
 /**
@@ -164,6 +168,12 @@ class GrillingPage {
   private readonly answers: Map<number, AnswerState>;
   private current = 0;
   private readonly root: HTMLElement;
+  /**
+   * The answers as the last copy carried them. Starts as the answers the
+   * session JSON already holds: the agent has those, so the first copy
+   * carries only what the decider adds.
+   */
+  private copied: ExportedAnswers;
 
   /**
    * @param session - The injected grilling session.
@@ -176,6 +186,7 @@ class GrillingPage {
     this.answers = new Map(session.questions.flatMap((q) => (q.answer ? [[q.seq, { ...q.answer }]] : [])));
     const firstOpen = session.questions.findIndex((q) => !q.answer);
     this.current = firstOpen === -1 ? session.questions.length - 1 : firstOpen;
+    this.copied = this.exportAll();
     this.render();
   }
 
@@ -195,6 +206,7 @@ class GrillingPage {
     this.root.replaceChildren();
     this.renderHeader();
     this.renderQuestion(this.vm.questions[this.current], this.answerAt(this.current));
+    this.renderAgenda();
     this.renderFooter();
   }
 
@@ -242,6 +254,10 @@ class GrillingPage {
     for (const option of q.options) {
       const item = el("li", "option" + (state.chosen === option.number ? " selected" : ""));
       item.onclick = () => {
+        // A confirmed reason and an amendment belong to the option they
+        // were given for, so any change of choice drops them.
+        delete state.chosenBecause;
+        delete state.amendment;
         // Clicking the selected option again unselects it.
         if (state.chosen === option.number) {
           delete state.chosen;
@@ -312,7 +328,7 @@ class GrillingPage {
     }
     this.root.append(list);
 
-    if (state.chosen !== undefined && state.chosen !== 1) this.renderWhyBlock(q, state);
+    if (state.chosen !== undefined) this.renderWhyBlock(q, state, state.chosen);
 
     const controls = el("div", "question-controls");
     const skip = el("button", "skip-button", state.skipped ? "Skipped — undo" : "Skip this question");
@@ -346,10 +362,10 @@ class GrillingPage {
         link.href = note.url;
         link.target = "_blank";
         link.rel = "noopener";
-        link.textContent = note.name;
+        link.textContent = note.label;
         item.append(link);
       } else {
-        item.append(el("span", "lineage-rule-name", note.name));
+        item.append(el("span", "lineage-rule-name", note.label));
       }
       item.append(el("span", "lineage-rule-weight", ` (rank ${note.rank}, weight ${note.weightPct}%)`));
       if (note.disposition) item.append(el("span", "lineage-rule-disposition", ` — ${note.disposition}`));
@@ -358,7 +374,7 @@ class GrillingPage {
     }
     for (const rule of q.lineage.rules) {
       const item = el("li", "lineage-rule");
-      item.append(el("span", "lineage-rule-name", rule.name));
+      item.append(el("span", "lineage-rule-name", rule.label));
       item.append(el("span", "lineage-rule-disposition", ` — ${rule.disposition}`));
       item.append(this.disconfirmToggle(rule.name, state));
       rules.append(item);
@@ -371,7 +387,7 @@ class GrillingPage {
    * "Not relevant here" toggle for a presented rule — records the rule as
    * disconfirmed: it counts as neither a win nor a loss in extraction.
    *
-   * @param name - The preference name as presented.
+   * @param name - The rule's id, as the answer state records it.
    * @param state - The current question's answer state.
    * @returns The toggle element.
    */
@@ -394,57 +410,123 @@ class GrillingPage {
   }
 
   /**
-   * Rejection-reason checkboxes plus the correction field — shown once
-   * the selection diverges from slot 1 (the prediction/recommendation),
-   * because that is when rejection reasons carry signal. Several reasons
-   * may apply; each checked one is recorded verbatim.
+   * The reasons block, once a slot is chosen. For a chosen listed option
+   * it asks why this one — its if-clause as the confirmed reason, the
+   * correction, and the amend field; for every other option it asks why
+   * not, with its if-clause as the rejection reason. Several rejection
+   * reasons may apply; each checked one is recorded verbatim.
+   *
+   * @param q - The current question's view model.
+   * @param state - The current question's answer state.
+   * @param chosen - The chosen slot number, free-text slot included.
    */
-  private renderWhyBlock(q: QuestionViewModel, state: AnswerState): void {
+  private renderWhyBlock(q: QuestionViewModel, state: AnswerState, chosen: number): void {
     const block = el("section", "why-block");
-    block.append(el("h2", "section-heading", "Why not A1? (check all that apply)"));
-    for (const candidate of q.candidateReasons) {
-      const label = el("label", "why-reason");
-      const box = document.createElement("input");
-      box.type = "checkbox";
-      box.checked = (state.rejectionReasons ?? []).includes(candidate.reason);
-      box.onchange = () => {
-        const reasons = new Set(state.rejectionReasons ?? []);
-        if (box.checked) {
-          reasons.add(candidate.reason);
-        } else {
-          reasons.delete(candidate.reason);
-        }
-        state.rejectionReasons = reasons.size ? [...reasons] : undefined;
-      };
-      label.append(box, el("span", "why-reason-text", `${candidate.slot}: ${candidate.reason}`));
-      block.append(label);
+    const prompts = reasonPrompts(q, chosen);
+    const option = q.options[chosen - 1];
+    if (!option.freeText) {
+      block.append(el("h2", "section-heading", `Why ${option.id}?`));
+      const because = prompts.chosenBecause;
+      if (because) {
+        block.append(
+          this.reasonBox(because.reason, state.chosenBecause === because.reason, (checked) => {
+            state.chosenBecause = checked ? because.reason : undefined;
+          }),
+        );
+      }
+      block.append(this.textField("correction-input", "but actually because … (overrides the stated reason)", state.correction, (text) => {
+        state.correction = text;
+      }));
+      block.append(this.textField("amend-input", `amend: ${option.id}, but … (changes what it entails)`, state.amendment, (text) => {
+        state.amendment = text;
+      }));
     }
-    const correction = document.createElement("input");
-    correction.type = "text";
-    correction.className = "correction-input";
-    correction.placeholder = "but actually because … (overrides the stated reason)";
-    correction.value = state.correction ?? "";
-    correction.oninput = () => {
-      state.correction = correction.value || undefined;
-    };
-    block.append(correction);
-    this.root.append(block);
+    if (prompts.whyNot.length) {
+      block.append(el("h2", "section-heading", "Why not the others? (check all that apply)"));
+      for (const candidate of prompts.whyNot) {
+        const checked = (state.rejectionReasons ?? []).includes(candidate.reason);
+        block.append(
+          this.reasonBox(`${candidate.slot}: ${candidate.reason}`, checked, (isChecked) => {
+            const reasons = new Set(state.rejectionReasons ?? []);
+            if (isChecked) {
+              reasons.add(candidate.reason);
+            } else {
+              reasons.delete(candidate.reason);
+            }
+            state.rejectionReasons = reasons.size ? [...reasons] : undefined;
+          }),
+        );
+      }
+    }
+    if (block.childElementCount) this.root.append(block);
   }
 
-  /** Copy-answers export plus the answer hint. */
+  /**
+   * One reason checkbox with its text.
+   *
+   * @param text - The reason as shown.
+   * @param checked - Whether the box starts checked.
+   * @param onToggle - Receives the new checked state.
+   * @returns The labeled checkbox.
+   */
+  private reasonBox(text: string, checked: boolean, onToggle: (checked: boolean) => void): HTMLElement {
+    const label = el("label", "why-reason");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = checked;
+    box.onchange = () => onToggle(box.checked);
+    label.append(box, el("span", "why-reason-text", text));
+    return label;
+  }
+
+  /**
+   * One single-line text field writing into the answer state.
+   *
+   * @param className - CSS class of the field.
+   * @param placeholder - Hint shown while it is empty.
+   * @param value - Its current text, if any.
+   * @param onInput - Receives the text, or undefined once emptied.
+   * @returns The input element.
+   */
+  private textField(className: string, placeholder: string, value: string | undefined, onInput: (text: string | undefined) => void): HTMLElement {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = className;
+    input.placeholder = placeholder;
+    input.value = value ?? "";
+    input.oninput = () => onInput(input.value || undefined);
+    return input;
+  }
+
+  /** The topics still to come, below the current question. */
+  private renderAgenda(): void {
+    if (!this.vm.agenda.length) return;
+    const agenda = el("section", "agenda");
+    agenda.append(el("h2", "section-heading", "Still to come"));
+    const list = el("ol", "agenda-topics");
+    for (const topic of this.vm.agenda) list.append(el("li", "agenda-topic", topic));
+    agenda.append(list);
+    this.root.append(agenda);
+  }
+
+  /** The two copy actions, the export box, and the answer hint. */
   private renderFooter(): void {
     const footer = el("footer", "session-footer");
-    const copy = el("button", "copy-button", "Copy answers as JSON");
+    const copyNew = el("button", "copy-button", "Copy new answers");
+    const copyAll = el("button", "copy-all-button", "Copy whole session");
     const exportBox = document.createElement("textarea");
     exportBox.className = "export-box";
     exportBox.readOnly = true;
     exportBox.hidden = true;
     const note = el("p", "copy-note", "");
     note.hidden = true;
-    copy.onclick = () => {
-      const json = this.exportJson();
+    const copy = (answers: ExportedAnswers) => {
+      const json = JSON.stringify({ session: this.session.session, answers }, null, 2);
       exportBox.value = json;
       exportBox.hidden = false;
+      // Shown in the box is as good as copied: the decider can take it
+      // from there when the clipboard is blocked.
+      this.copied = this.exportAll();
       navigator.clipboard.writeText(json).then(
         () => {
           note.textContent = "Copied — paste into chat (and decision memory).";
@@ -459,33 +541,36 @@ class GrillingPage {
         },
       );
     };
-    footer.append(copy, note, exportBox);
+    copyNew.onclick = () => {
+      const fresh = answersSince(this.exportAll(), this.copied);
+      if (Object.keys(fresh).length === 0) {
+        note.textContent = "Nothing new or changed since the last copy — \"Copy whole session\" copies every answer.";
+        note.hidden = false;
+        exportBox.hidden = true;
+        return;
+      }
+      copy(fresh);
+    };
+    copyAll.onclick = () => copy(this.exportAll());
+    footer.append(copyNew, " ", copyAll, note, exportBox);
     footer.append(el("p", "answer-hint", this.vm.answerHint));
     this.root.append(footer);
   }
 
   /**
-   * Serialize the answer state for pasting into chat / decision memory.
+   * Every answer the page holds, as exported.
    *
-   * @returns Pretty-printed JSON keyed by question id, e.g.
-   *   {"session": 1, "answers": {"S1Q1": {"answer": "A3", ...}}}.
+   * @returns Exported answers keyed by question id, e.g.
+   *   {"S1Q1": {"answer": "A3", ...}}; open questions are left out.
    */
-  private exportJson(): string {
-    const answers: Record<string, unknown> = {};
-    this.session.questions.forEach((q, i) => {
-      const state = this.answers.get(q.seq);
-      if (!state || (state.chosen === undefined && !state.skipped)) return;
-      const id = this.vm.questions[i].id;
-      answers[id] = {
-        ...(state.chosen !== undefined && { answer: `A${state.chosen}` }),
-        ...(state.freeText && { freeText: state.freeText }),
-        ...(state.rejectionReasons?.length && { rejectionReasons: state.rejectionReasons }),
-        ...(state.correction && { correction: state.correction }),
-        ...(state.disconfirmedPreferences?.length && { disconfirmedPreferences: state.disconfirmedPreferences }),
-        ...(state.skipped && { skipped: true }),
-      };
+  private exportAll(): ExportedAnswers {
+    const answers: ExportedAnswers = {};
+    this.vm.questions.forEach((q, i) => {
+      const state = this.answers.get(this.session.questions[i].seq);
+      const exported = state && exportAnswer(q, state);
+      if (exported) answers[q.id] = exported;
     });
-    return JSON.stringify({ session: this.session.session, answers }, null, 2);
+    return answers;
   }
 }
 

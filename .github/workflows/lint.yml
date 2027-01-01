@@ -50,6 +50,14 @@ jobs:
       - name: No own text for a glossary term the template owns
         run: python3 scripts/check_shared_glossary.py
 
+      # Before the recopy, which writes the lock again (#328).
+      - name: Every vendored skill matches skills-lock.json
+        run: |
+          if ! python3 scripts/check_skills_lock.py; then
+            echo "::error::Vendored skills differ from skills-lock.json. Run 'npx skills@1.7.6 experimental_install --frozen-lockfile --force' and commit what it changes."
+            exit 1
+          fi
+
       - uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
         # uv, its cache, its tools and its Pythons go into directories
         # of the job's own. On a self-hosted runner their defaults are

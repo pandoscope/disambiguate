@@ -14,6 +14,7 @@ import type { SessionViewModel, QuestionViewModel, OptionView } from "./view-mod
 export function renderMarkdown(vm: SessionViewModel): string {
   const lines: string[] = [`# ${vm.title}`, ""];
   for (const question of vm.questions) lines.push(...questionLines(question));
+  if (vm.agenda.length) lines.push("## Still to come", "", ...vm.agenda.map((topic) => `- ${topic}`), "");
   lines.push(`*${vm.answerHint}*`, "");
   return lines.join("\n");
 }
@@ -33,10 +34,10 @@ function questionLines(q: QuestionViewModel): string[] {
   if (q.lineage.coldNote) lines.push(q.lineage.coldNote);
   for (const note of q.lineage.footnotes) {
     const disposition = note.disposition ? ` — ${note.disposition}` : "";
-    const name = note.url ? `[${note.name}](${note.url})` : note.name;
+    const name = note.url ? `[${note.label}](${note.url})` : note.label;
     lines.push(`- [${note.marker}] ${name} (rank ${note.rank}, weight ${note.weightPct}%)${disposition}`);
   }
-  for (const rule of q.lineage.rules) lines.push(`- ${rule.name} — ${rule.disposition}`);
+  for (const rule of q.lineage.rules) lines.push(`- ${rule.label} — ${rule.disposition}`);
   if (q.answered) {
     lines.push("", `> ${q.answered.line}`);
     for (const rejected of q.answered.rejected) lines.push(`> ${rejected}`);

@@ -188,6 +188,7 @@
   }
   .free-text-input,
   .correction-input,
+  .amend-input,
   .export-box {
     font: inherit;
     color: var(--fg);
@@ -268,8 +269,12 @@
     justify-content: flex-end;
   }
   .skip-button,
-  .copy-button {
+  .copy-button,
+  .copy-all-button {
     color: var(--muted);
+  }
+  .copy-all-button {
+    font-size: 0.85rem;
   }
   .copy-button {
     color: var(--accent);
@@ -291,9 +296,19 @@
     background: var(--accent-soft);
     border-radius: 0 8px 8px 0;
   }
-  .lineage {
+  .lineage,
+  .agenda {
     border-top: 1px solid var(--border);
     padding-top: 0.5rem;
+  }
+  .agenda-topics {
+    margin: 0;
+    padding-left: 1.4rem;
+    color: var(--muted);
+  }
+  .why-block .section-heading + .section-heading,
+  .why-block * + .section-heading {
+    margin-top: 0.5rem;
   }
   .lineage-cold {
     margin: 0 0 0.4rem;
