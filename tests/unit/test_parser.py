@@ -60,7 +60,6 @@ def test_h2_outside_a_code_block_is_the_canonical_name(text: str, name: str) -> 
     assert parse_term_text("foo", text).canonical_name == name
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     "text",
     [
@@ -88,7 +87,6 @@ def test_h2_inside_a_code_block_gives_no_canonical_name(text: str) -> None:
     assert parse_term_text("foo", text).canonical_name is None
 
 
-@pytest.mark.xfail(strict=True)
 def test_h2_after_a_code_block_that_holds_one_is_the_canonical_name() -> None:
     parsed = parse_term_text("foo", "```\n## Example\n```\n\n## Real\n")
     assert parsed.canonical_name == "Real"

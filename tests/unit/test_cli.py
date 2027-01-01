@@ -140,7 +140,6 @@ def test_lint_passes_clean_glossary(tmp_path: Path) -> None:
     assert code == 0
 
 
-@pytest.mark.xfail(strict=True)
 def test_lint_reports_a_term_named_only_by_a_body_line_or_a_code_block(
     tmp_path: Path,
 ) -> None:

@@ -1,9 +1,10 @@
 """
 Parse a single glossary term file.
 
-A term is a markdown file. The first H2 heading is the canonical name; the
-file basename (with `.md` stripped) is the slug; the full text is the body;
-markdown and wikilink cross-references resolve to slugs by basename.
+A term is a markdown file. The first H2 heading outside fenced code blocks is
+the canonical name; the file basename (with `.md` stripped) is the slug; the
+full text is the body; markdown and wikilink cross-references resolve to slugs
+by basename.
 
 Code blocks (fenced ``` or ~~~) and inline code spans (single backticks) are
 stripped before link extraction so that example link syntax in code never
@@ -14,6 +15,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
@@ -25,7 +27,8 @@ class ParsedTerm:
     The result of parsing a single term file.
 
     slug: stable identifier (file basename without `.md`).
-    canonical_name: text of the first H2 heading, or None if no H2 found.
+    canonical_name: text of the first H2 heading outside fenced code blocks;
+        None when there is no such heading or it is empty.
     body: the full original markdown text, returned verbatim for rendering.
     link_slugs: cross-reference targets, in document order, duplicates preserved.
         External URLs, non-`.md` links, and links inside any kind of code are
@@ -54,9 +57,18 @@ _FENCED_CODE_RE = re.compile(
 # fenced blocks handle that.
 _INLINE_CODE_RE = re.compile(r"(?P<ticks>`+)(?!`).*?(?P=ticks)")
 
-# A second-level heading: `##`, then its text after a space or tab, if any.
-# The text stays on the heading's line.
-_H2_RE = re.compile(r"^##(?:[ \t](?P<content>.*))?$", re.MULTILINE)
+# A line that is a second-level heading:
+# `##`, then its text after a space or tab, if any.
+_H2_RE = re.compile(r"^##(?:[ \t](?P<content>.*))?$")
+
+# A line that can open or close a fenced code block, as CommonMark reads it:
+# up to three spaces, three or more backticks or tildes, then the rest.
+#
+# DECISION:SCOPE — the heading reads code fences line by line.
+# `_FENCED_CODE_RE` above misses a fence that is indented, left open or closed
+# by a longer fence. Link extraction and mention masking keep it
+# until disambiguate#147 gives both one definition.
+_CODE_FENCE_RE = re.compile(r"^ {0,3}(?P<fence>`{3,}|~{3,})(?P<rest>.*)$")
 
 # The `d10e` annotation surface: an HTML comment carrying a
 # comma-separated list of annotations for the term it sits in. Invisible
@@ -112,27 +124,64 @@ def _strip_code(text: str) -> str:
     return _INLINE_CODE_RE.sub("", without_fenced)
 
 
+def _lines_outside_fenced_code(text: str) -> Iterator[str]:
+    """
+    Yield each line of `text` that is outside every fenced code block.
+
+    text: raw markdown contents.
+
+    Yields
+    ------
+    The lines in document order, without their line endings.
+    A fence line and the lines it encloses are left out.
+    A fence left open encloses every line to the end of `text`,
+    a fence inside a list item included.
+
+    """
+    open_fence = ""
+    for line in text.splitlines():
+        match = _CODE_FENCE_RE.match(line)
+        if open_fence:
+            # The closing fence repeats the opening one, at least as long,
+            # and only whitespace follows it.
+            closes = (
+                match is not None
+                and match["fence"].startswith(open_fence)
+                and not match["rest"].strip()
+            )
+            if closes:
+                open_fence = ""
+            continue
+        # A backtick after a backtick fence makes the line an inline code span.
+        if match and not (match["fence"].startswith("`") and "`" in match["rest"]):
+            open_fence = match["fence"]
+            continue
+        yield line
+
+
 def _extract_canonical_name(text: str) -> str | None:
     """
-    Return the text of the first H2 heading.
+    Return the text of the first H2 heading outside fenced code blocks.
 
     text: raw markdown contents.
 
     Returns
     -------
     The heading's text without the surrounding whitespace;
-    None when there is no H2 heading or the first one is empty.
+    None when there is no such heading or the first one is empty.
 
     DECISION:SCOPE — the first H2 heading names the term,
     so an empty one leaves the term without a name
     and no later heading stands in for it.
 
     """
-    match = _H2_RE.search(text)
-    if match is None:
-        return None
-    name = (match.group("content") or "").strip()
-    return name or None
+    for line in _lines_outside_fenced_code(text):
+        match = _H2_RE.match(line)
+        if match is None:
+            continue
+        name = (match.group("content") or "").strip()
+        return name or None
+    return None
 
 
 def _is_url(path: str) -> bool:
@@ -329,8 +378,8 @@ def parse_term_text(slug: str, text: str) -> ParsedTerm:
     Returns
     -------
     ParsedTerm with canonical_name, body, and link_slugs populated.
-    canonical_name is None if no H2 heading is found — the lint reports that as
-    a fatal error elsewhere; the parser does not raise.
+    canonical_name is None when no H2 heading names the term — the lint reports
+    that as a fatal error elsewhere; the parser does not raise.
 
     Raises
     ------
