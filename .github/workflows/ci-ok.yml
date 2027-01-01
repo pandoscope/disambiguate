@@ -54,7 +54,8 @@ jobs:
       # allow-list is exact ALL CAPS (ADVANCES/CLOSES/FIXES — rendered here
       # from reference-keywords.json, the single source), any native
       # closing keyword in any other casing fails the PR, and the only
-      # escape is the `automated` label on a bot-authored PR. A close
+      # escape is the `automated` label on a bot-authored PR whose
+      # commits are all the bot's own (#326). A close
       # whose ticket other open PRs still reference is a warning (#150).
       - name: The PR names its tickets canonically
         env:
@@ -124,6 +125,7 @@ jobs:
       # party, since GitHub forbids approving one's own PR. The
       # `automated`-label + bot-author escape matches the ticket gate,
       # so release and template-update PRs do not wait on a click (#187).
+      # It ends with the first commit that is not the bot's own (#326).
       - name: A current human approval covers this head
         env:
           GH_TOKEN: ${{ github.token }}

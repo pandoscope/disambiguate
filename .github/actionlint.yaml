@@ -1,8 +1,4 @@
-# Blacksmith runners register as self-hosted, so actionlint does not know
-# the label from its built-in GitHub-hosted list and would flag every
-# `runs-on:` as unknown. Declaring it here teaches the linter the label
-# this repo's workflows target (agentic_actions_runner in the copier
-# answers). Update this list if the runner label changes.
+# Rendered by agentic-engineering-template from the agentic_actions_runner answer.
+# Change the answer and run `copier update` instead of editing this file.
 self-hosted-runner:
-  labels:
-    - blacksmith-2vcpu-ubuntu-2204
+  labels: []

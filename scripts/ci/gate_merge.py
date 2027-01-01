@@ -9,6 +9,10 @@ holds write to main, and this job, acting as the bot, is the one path
 in. The job re-judges live data with the aggregate's own verdict. It
 never fabricates green: a PR that the gate rejects stays open.
 
+A PR's checks run with the PR's own scripts, so green jobs do not show
+which rule let a bot's PR skip the approval. For a PR that asks for the
+bot skip the job therefore works out the approval verdict itself (#326).
+
 After a merge the job closes the tickets of this repository that the
 PR's body closes (#386): GitHub left them open on merges by the bot.
 """
@@ -25,10 +29,13 @@ from gate_aggregate import (
     report_skipped,
 )
 from gate_api import fetch, paginate, patch_json, post_json, put_json
+from gate_approval import approval_problems
+from gate_automated import is_automated
 from gate_ticket import closing_refs, reference_config
 
 SWITCH = "BOT_MERGE_ENABLED"
 WORKFLOWS = ".github/workflows"
+APPROVAL_SWITCH = "MERGE_APPROVAL_REQUIRED"
 PERMISSIONS = "contents: write and pull_requests: write"
 # DECISION:SCOPE — #386 asks for the tickets "still open a few seconds
 # after the merge"; five seconds is the reading taken. A ticket that
@@ -54,6 +61,41 @@ def eligibility(repo_private, switch):
     if str(switch).lower() != "true":
         return f"{SWITCH} is not 'true' — the bot does not merge in this repository"
     return None
+
+
+def approval_required():
+    """Whether this repository asks for an approval before a merge.
+
+    MERGE_APPROVAL_REQUIRED renders the repository's answer to
+    `agentic_merge_approval_gate`. Raises KeyError when it is unset and
+    ValueError when it is neither "true" nor "false".
+    """
+    # DECISION:IFACE — bot-merge.yml passes a new variable, and it is
+    # required: a workflow that lost it stops the bot on a bot's PR
+    # instead of letting that PR past the approval (#326).
+    value = os.environ[APPROVAL_SWITCH]
+    if value not in ("true", "false"):
+        raise ValueError(f"{APPROVAL_SWITCH} is {value!r}, neither 'true' nor 'false'")
+    return value == "true"
+
+
+def skip_or_approval_holds(repo, pr, token):
+    """Whether the bot may merge `pr`, whose jobs are green.
+
+    `pr` is an entry of `merge_candidates`. True for a PR that does not
+    ask for the bot skip (`gate_automated.is_automated`): its jobs judged
+    it. True as well where the repository asks for no approval. Any other
+    PR is read live and judged as the approval gate judges it
+    (`gate_approval.approval_problems`); when it may not merge, prints
+    one line per reason and returns False.
+    """
+    if not is_automated(pr) or not approval_required():
+        return True
+    live = fetch(f"/repos/{repo}/pulls/{pr['number']}", token)
+    problems = approval_problems(repo, live, token)
+    for problem in problems:
+        print(f"Not merging #{pr['number']}: {problem}")
+    return not problems
 
 
 def merge_candidates(pulls, head_sha):
@@ -332,6 +374,8 @@ def run_merge():
     outcome = 0
     for pr in candidates:
         number = pr["number"]
+        if not skip_or_approval_holds(repo, pr, token):
+            continue
         try:
             status = put_json(
                 f"/repos/{repo}/pulls/{number}/merge",

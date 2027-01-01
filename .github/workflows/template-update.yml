@@ -340,7 +340,8 @@ jobs:
 
           # The ticket gate's designed escape (#137): a bot-authored PR
           # carrying the `automated` label needs no ticket reference — a
-          # template update traces to a release, not a ticket. The label
+          # template update traces to a release, not a ticket. That ends
+          # with the first commit that is not the bot's own (#326). The label
           # is ensured first because this very PR can be the one that
           # delivers labels.toml's entry to the repo.
           gh label create automated \
