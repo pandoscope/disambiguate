@@ -66,6 +66,8 @@ metadata.hooks.fancy-pypi-readme.substitutions = [
 
 [tool.ruff]
 line-length = 88
+# The agentic template stamps scripts/ci, so its findings are fixed there (#143).
+extend-exclude = [ "scripts/ci" ]
 lint.select = [
   "B",   # flake8-bugbear
   "C4",  # flake8-comprehensions
