@@ -4,8 +4,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[2]
 
 # One violation each of D213 and D413.
@@ -41,7 +39,6 @@ def test_the_scripts_outside_scripts_ci_pass_ruff_check() -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-@pytest.mark.xfail(strict=True)
 def test_the_stamped_glossary_check_gets_the_docstring_layout_rules() -> None:
     result = subprocess.run(
         [
