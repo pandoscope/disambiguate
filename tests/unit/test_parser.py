@@ -47,6 +47,19 @@ def test_empty_first_h2_is_not_replaced_by_a_later_h2() -> None:
     assert parsed.canonical_name is None
 
 
+@pytest.mark.parametrize(
+    ("text", "name"),
+    [
+        ("```\ncode\n```\n\n## Real\n", "Real"),
+        ("``` `x` ``` is inline code.\n\n## Real\n", "Real"),
+        ("## The `--index` mode\n", "The `--index` mode"),
+        ("## Real\r\n\r\nbody\r\n", "Real"),
+    ],
+)
+def test_h2_outside_a_code_block_is_the_canonical_name(text: str, name: str) -> None:
+    assert parse_term_text("foo", text).canonical_name == name
+
+
 def test_extracts_markdown_link_basenames() -> None:
     text = "## Foo\n\nSee [bar](bar.md) and [baz](path/to/baz.md).\n"
     parsed = parse_term_text("foo", text)
