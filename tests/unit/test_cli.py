@@ -164,7 +164,6 @@ def test_lint_reports_a_term_named_only_by_a_body_line_or_a_code_block(
     assert "missing-h2: fenced:" in err
 
 
-@pytest.mark.xfail(strict=True)
 def test_drift_finds_a_mention_of_a_term_whose_heading_is_closed_by_hashes(
     tmp_path: Path,
 ) -> None:

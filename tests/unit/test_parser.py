@@ -109,7 +109,6 @@ def test_a_hash_that_belongs_to_the_heading_stays_in_the_name(
     assert parse_term_text("foo", f"{heading}\n").canonical_name == name
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     ("heading", "name"),
     [
@@ -127,7 +126,6 @@ def test_a_closing_run_of_hashes_is_no_part_of_the_name(
     assert parse_term_text("foo", f"{heading}\n").canonical_name == name
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize("heading", ["## ##", "## #"])
 def test_h2_of_a_closing_run_alone_gives_no_canonical_name(heading: str) -> None:
     assert parse_term_text("foo", f"{heading}\n").canonical_name is None

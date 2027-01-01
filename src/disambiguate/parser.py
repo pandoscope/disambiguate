@@ -61,6 +61,10 @@ _INLINE_CODE_RE = re.compile(r"(?P<ticks>`+)(?!`).*?(?P=ticks)")
 # `##`, then its text after a space or tab, if any.
 _H2_RE = re.compile(r"^##(?:[ \t](?P<content>.*))?$")
 
+# The run of `#` that may close a heading. A space or tab separates it from
+# the text, so the `#` of "F#" stays in the name.
+_CLOSING_RUN_RE = re.compile(r"(?:^|[ \t])#+$")
+
 # A line that can open or close a fenced code block, as CommonMark reads it:
 # up to three spaces, three or more backticks or tildes, then the rest.
 #
@@ -167,7 +171,8 @@ def _extract_canonical_name(text: str) -> str | None:
 
     Returns
     -------
-    The heading's text without the surrounding whitespace;
+    The heading's text without the surrounding whitespace
+    and without a closing run of `#`;
     None when there is no such heading or the first one is empty.
 
     DECISION:SCOPE — the first H2 heading names the term,
@@ -179,7 +184,8 @@ def _extract_canonical_name(text: str) -> str | None:
         match = _H2_RE.match(line)
         if match is None:
             continue
-        name = (match.group("content") or "").strip()
+        content = (match.group("content") or "").strip()
+        name = _CLOSING_RUN_RE.sub("", content).rstrip()
         return name or None
     return None
 
