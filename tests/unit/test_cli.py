@@ -164,6 +164,34 @@ def test_lint_reports_a_term_named_only_by_a_body_line_or_a_code_block(
     assert "missing-h2: fenced:" in err
 
 
+@pytest.mark.xfail(strict=True)
+def test_drift_finds_a_mention_of_a_term_whose_heading_is_closed_by_hashes(
+    tmp_path: Path,
+) -> None:
+    glossary = tmp_path / "glossary"
+    glossary.mkdir()
+    (glossary / "adr.md").write_text(
+        "## Decision record ##\n\nWhat was decided, and why.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "README.md").write_text(
+        "See [the term](glossary/adr.md) and [the log](log.md).\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "log.md").write_text(
+        "Every decision record has a date.\n",
+        encoding="utf-8",
+    )
+
+    code, _, err = _run(
+        ["--glossary", "glossary", "--drift", "--roots", "README.md"],
+        tmp_path,
+    )
+
+    assert code == 1
+    assert "log.md:1: unlinked-term:" in err
+
+
 def test_lint_reports_orphans(tmp_path: Path) -> None:
     project = _setup_project(tmp_path)
     (tmp_path / "README.md").write_text("nothing here\n", encoding="utf-8")
