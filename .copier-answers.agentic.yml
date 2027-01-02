@@ -1,9 +1,10 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-_commit: v6.3.0
+_commit: v6.4.0
 _src_path: https://github.com/pandoscope/agentic-engineering-template
 agentic_actions_runner: ubuntu-latest
 agentic_disambiguate_roots: ''
 agentic_forge: github
+agentic_key_prefix: ''
 agentic_language: en
 agentic_max_file_tokens: 10000
 agentic_merge_approval_gate: true

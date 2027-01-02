@@ -1,0 +1,5 @@
+# Rules of the secret scan, read by the gitleaks hook and by the `leaks` job.
+# Owned by the agentic-engineering-template: a repository does not edit this file.
+
+[extend]
+useDefault = true
