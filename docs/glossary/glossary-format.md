@@ -9,7 +9,10 @@ Per-file structure:
   unique across the directory and use lowercase ASCII letters, digits, and
   hyphens.
 - The first H2 heading (`## Canonical Name`) is the term's display name. The
-  H2 is mandatory.
+  H2 is mandatory and holds text.
+  A heading inside a fenced code block is not read,
+  and a closing run of `#`, as in `## Canonical Name ##`,
+  is no part of the name.
 - Body is free-form markdown.
 - [Cross-references](cross-reference.md) to other terms use either standard
   markdown (`[text](other.md)`) or wiki-style (`[[other]]`). Both resolve by

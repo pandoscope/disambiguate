@@ -30,6 +30,109 @@ def test_missing_h2_returns_none_canonical() -> None:
     assert parsed.canonical_name is None
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "##\n\nThe first body line.\n",
+        "##  \n\nThe first body line.\n",
+        "##\t\n\nThe first body line.\n",
+    ],
+)
+def test_empty_h2_gives_no_canonical_name(text: str) -> None:
+    assert parse_term_text("foo", text).canonical_name is None
+
+
+def test_empty_first_h2_is_not_replaced_by_a_later_h2() -> None:
+    parsed = parse_term_text("foo", "##\n\nbody\n\n## Later\n")
+    assert parsed.canonical_name is None
+
+
+@pytest.mark.parametrize(
+    ("text", "name"),
+    [
+        ("```\ncode\n```\n\n## Real\n", "Real"),
+        ("``` `x` ``` is inline code.\n\n## Real\n", "Real"),
+        ("## The `--index` mode\n", "The `--index` mode"),
+        ("## Real\r\n\r\nbody\r\n", "Real"),
+    ],
+)
+def test_h2_outside_a_code_block_is_the_canonical_name(text: str, name: str) -> None:
+    assert parse_term_text("foo", text).canonical_name == name
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "```markdown\n## Example\n```\n",
+        "~~~\n## Example\n~~~\n",
+        "  ```\n## Example\n  ```\n",
+        "```\n## Example\n````\n",
+        "````\n```\n## Example\n```\n````\n",
+        "```\n~~~\n## Example\n```\n",
+        "```\n```python\n## Example\n```\n",
+        "```\n## Example\n",
+        "Write:\n\n    ## Example\n",
+    ],
+    ids=[
+        "backtick-fence",
+        "tilde-fence",
+        "indented-fence",
+        "longer-closing-fence",
+        "shorter-fence-inside",
+        "other-fence-inside",
+        "fence-with-info-inside",
+        "fence-left-open",
+        "indented-code-block",
+    ],
+)
+def test_h2_inside_a_code_block_gives_no_canonical_name(text: str) -> None:
+    assert parse_term_text("foo", text).canonical_name is None
+
+
+def test_h2_after_a_code_block_that_holds_one_is_the_canonical_name() -> None:
+    parsed = parse_term_text("foo", "```\n## Example\n```\n\n## Real\n")
+    assert parsed.canonical_name == "Real"
+
+
+@pytest.mark.parametrize(
+    ("heading", "name"),
+    [
+        ("## F#", "F#"),
+        ("## C# and F#", "C# and F#"),
+        ("## Ticket #1", "Ticket #1"),
+        ("## Before ## after", "Before ## after"),
+        ("## Escaped \\#", "Escaped \\#"),
+    ],
+)
+def test_a_hash_that_belongs_to_the_heading_stays_in_the_name(
+    heading: str,
+    name: str,
+) -> None:
+    assert parse_term_text("foo", f"{heading}\n").canonical_name == name
+
+
+@pytest.mark.parametrize(
+    ("heading", "name"),
+    [
+        ("## Decision record ##", "Decision record"),
+        ("## Decision record #", "Decision record"),
+        ("## Decision record ########  ", "Decision record"),
+        ("## Decision record\t##", "Decision record"),
+        ("## F# ##", "F#"),
+    ],
+)
+def test_a_closing_run_of_hashes_is_no_part_of_the_name(
+    heading: str,
+    name: str,
+) -> None:
+    assert parse_term_text("foo", f"{heading}\n").canonical_name == name
+
+
+@pytest.mark.parametrize("heading", ["## ##", "## #"])
+def test_h2_of_a_closing_run_alone_gives_no_canonical_name(heading: str) -> None:
+    assert parse_term_text("foo", f"{heading}\n").canonical_name is None
+
+
 def test_extracts_markdown_link_basenames() -> None:
     text = "## Foo\n\nSee [bar](bar.md) and [baz](path/to/baz.md).\n"
     parsed = parse_term_text("foo", text)
